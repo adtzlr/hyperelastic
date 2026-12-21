@@ -48,28 +48,28 @@ class Optimize:
     >>> from hyperelastic import lab
 
     >>> experiments = [
-    >>>     lab.Experiment(
-    >>>         label="Uniaxial Tension",
-    >>>         displacement=displacement,
-    >>>         force=force,
-    >>>         area=area,
-    >>>         length=length,
-    >>>     ),
-    >>>     lab.Experiment(
-    >>>         label="Planar Tension",
-    >>>         displacement=displacement[::2],
-    >>>         force=force[::2],
-    >>>         area=area / (8 / 7),
-    >>>         length=length,
-    >>>     ),
-    >>>     lab.Experiment(
-    >>>         label="Biaxial Tension",
-    >>>         displacement=displacement[::2] / 2,
-    >>>         force=force[::2],
-    >>>         area=area / (4 / 5),
-    >>>         length=length,
-    >>>     ),
-    >>> ]
+    ...     lab.Experiment(
+    ...         label="Uniaxial Tension",
+    ...         displacement=displacement,
+    ...         force=force,
+    ...         area=area,
+    ...         length=length,
+    ...     ),
+    ...     lab.Experiment(
+    ...         label="Planar Tension",
+    ...         displacement=displacement[::2],
+    ...         force=force[::2],
+    ...         area=area / (8 / 7),
+    ...         length=length,
+    ...     ),
+    ...     lab.Experiment(
+    ...         label="Biaxial Tension",
+    ...         displacement=displacement[::2] / 2,
+    ...         force=force[::2],
+    ...         area=area / (4 / 5),
+    ...         length=length,
+    ...     ),
+    ... ]
 
     A function which takes the material parameters and returns the hyperelastic
     constitutive material formulation has to be provided for the simulation objects.
@@ -78,12 +78,12 @@ class Optimize:
     material formulation.
 
     >>> def material(**kwargs):
-    >>>     "A third-order deformation material formulation."
-    >>>
-    >>>     tod = hyperelastic.models.invariants.ThirdOrderDeformation(**kwargs)
-    >>>     framework = hyperelastic.InvariantsFramework(tod)
-    >>>
-    >>>     return hyperelastic.DeformationSpace(framework)
+    ...     "A third-order deformation material formulation."
+    ...
+    ...     tod = hyperelastic.models.invariants.ThirdOrderDeformation(**kwargs)
+    ...     framework = hyperelastic.InvariantsFramework(tod)
+    ...
+    ...     return hyperelastic.DeformationSpace(framework)
 
     The list of labels of the material parameters is used for all simulation objects.
 
@@ -93,25 +93,25 @@ class Optimize:
     the stretches from the according experiments.
 
     >>> simulations = [
-    >>>     lab.Simulation(
-    >>>         loadcase=lab.Uniaxial(),
-    >>>         stretch=experiments[0].stretch,
-    >>>         material=material,
-    >>>         labels=labels,
-    >>>     ),
-    >>>     lab.Simulation(
-    >>>         loadcase=lab.Planar(),
-    >>>         stretch=experiments[1].stretch,
-    >>>         material=material,
-    >>>         labels=labels,
-    >>>     ),
-    >>>     lab.Simulation(
-    >>>         loadcase=lab.Biaxial(),
-    >>>         stretch=experiments[2].stretch,
-    >>>         material=material,
-    >>>         labels=labels,
-    >>>     ),
-    >>> ]
+    ...     lab.Simulation(
+    ...         loadcase=lab.Uniaxial(),
+    ...         stretch=experiments[0].stretch,
+    ...         material=material,
+    ...         labels=labels,
+    ...     ),
+    ...     lab.Simulation(
+    ...         loadcase=lab.Planar(),
+    ...         stretch=experiments[1].stretch,
+    ...         material=material,
+    ...         labels=labels,
+    ...     ),
+    ...     lab.Simulation(
+    ...         loadcase=lab.Biaxial(),
+    ...         stretch=experiments[2].stretch,
+    ...         material=material,
+    ...         labels=labels,
+    ...     ),
+    ... ]
 
     Both the list of experiments and the list of simulations are passed to
     :class:`Optimize <.lab.Optimize>`, where its curve-fit method acts as a
@@ -119,10 +119,10 @@ class Optimize:
     parameters are all set to one.
 
     >>> optimize = lab.Optimize(
-    >>>     experiments=experiments,
-    >>>     simulations=simulations,
-    >>>     parameters=np.ones(5),
-    >>> )
+    ...     experiments=experiments,
+    ...     simulations=simulations,
+    ...     parameters=np.ones(5),
+    ... )
 
     >>> parameters, pcov = optimize.curve_fit(method="lm")
     >>> parameters

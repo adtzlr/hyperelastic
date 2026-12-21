@@ -42,23 +42,23 @@ class Simulation(LabPlotter):
     material formulation.
 
     >>> def material(**kwargs):
-    >>>     "A third-order deformation material formulation."
-    >>>
-    >>>     tod = hyperelastic.models.invariants.ThirdOrderDeformation(**kwargs)
-    >>>     framework = hyperelastic.InvariantsFramework(tod)
-    >>>
-    >>>     return hyperelastic.DeformationSpace(framework)
+    ...     "A third-order deformation material formulation."
+    ...
+    ...     tod = hyperelastic.models.invariants.ThirdOrderDeformation(**kwargs)
+    ...     framework = hyperelastic.InvariantsFramework(tod)
+    ...
+    ...     return hyperelastic.DeformationSpace(framework)
 
     A list of (string) labels is used to apply the list or array of parameter values to
     the material formulation.
 
     >>> simulation = lab.Simulation(
-    >>>     loadcase=lab.Uniaxial(),
-    >>>     stretch=stretch,
-    >>>     material=material,
-    >>>     labels=["C10", "C01", "C11", "C20", "C30"],
-    >>>     parameters=[0.4, 0.1, 0.02, -0.04, 0.01],
-    >>> )
+    ...     loadcase=lab.Uniaxial(),
+    ...     stretch=stretch,
+    ...     material=material,
+    ...     labels=["C10", "C01", "C11", "C20", "C30"],
+    ...     parameters=[0.4, 0.1, 0.02, -0.04, 0.01],
+    ... )
 
     The stress-stretch plot returns a figure which visualizes the force per undeformed
     area vs. the ratio of the deformed and undeformed length.

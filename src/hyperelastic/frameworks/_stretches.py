@@ -59,35 +59,46 @@ class Stretches:
 
         \boldsymbol{M}_\alpha = \boldsymbol{N}_\alpha \otimes \boldsymbol{N}_\alpha
 
+    The partial derivatives of the strain energy function w.r.t. the squared principal
+    stretches are related to the derivatives w.r.t. the principal stretches.
+
+    ..  math::
+
+        \frac{\partial \psi}{\partial \lambda^2_\alpha} &=
+            \frac{1}{2 \lambda_\alpha} \frac{\partial \psi}{\partial \lambda_\alpha}
+
+        \frac{\partial^2 \psi}{\partial \lambda^2_\alpha~\partial \lambda^2_\beta} &=
+            \frac{1}{4 \lambda_\alpha \lambda_\beta}
+            \frac{\partial^2 \psi}{\partial \lambda_\alpha~\partial \lambda_\beta}
+            - \frac{\delta_{\alpha\beta}}{4 \lambda^3_\alpha}
+            \frac{\partial \psi}{\partial \lambda_\alpha}
+
     The second Piola-Kirchhoff stress tensor is formulated by the application of the
     chain rule and a sum of all principal stretch contributions.
 
     ..  math::
 
         \frac{\partial \psi}{\partial \boldsymbol{C}} &=
-            \sum_\alpha \frac{\partial \psi}{\partial \lambda_\alpha}
-                \frac{\partial \lambda_\alpha}{\partial \boldsymbol{C}}
+            \sum_\alpha \frac{\partial \psi}{\partial \lambda^2_\alpha}
+                \boldsymbol{M}_\alpha
 
         \boldsymbol{S} &= 2 \frac{\partial \psi}{\partial \boldsymbol{C}}
 
-    Furthermore, the second partial derivatives of the elasticity tensor are carried
-    out.
+    Furthermore, the second partial derivatives of the strain energy function
+    are carried out.
 
     ..  math::
 
         \frac{\partial^2 \psi}{\partial \boldsymbol{C}~\partial \boldsymbol{C}} &=
             \sum_\alpha \sum_\beta \frac{\partial^2 \psi}
-            {\partial \lambda_\alpha~\partial \lambda_\beta}
-            \frac{\partial \lambda_\alpha}{\partial \boldsymbol{C}} \otimes
-            \frac{\partial \lambda_\beta}{\partial \boldsymbol{C}}
+            {\partial \lambda^2_\alpha~\partial \lambda^2_\beta}
+            \boldsymbol{M}_\alpha \otimes \boldsymbol{M}_\beta
 
             &+ \sum_\alpha \sum_{\beta \ne \alpha} \frac{
                 \frac{\partial \psi}{\partial \lambda^2_\alpha} -
                 \frac{\partial \psi}{\partial \lambda^2_\beta}
-            }{\lambda^2_\alpha - \lambda^2_\beta} \left( \boldsymbol{M}_\alpha \odot
-                \boldsymbol{M}_\beta + \boldsymbol{M}_\beta \odot
-            \boldsymbol{M}_\alpha \right)
-
+            }{\lambda^2_\alpha - \lambda^2_\beta}
+            \boldsymbol{M}_\alpha \odot \boldsymbol{M}_\beta
 
     ..  math::
 

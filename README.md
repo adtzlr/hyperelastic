@@ -40,19 +40,31 @@ import hyperelastic.math as hm
 ## Invariant-based material formulations
 A minimal template for an invariant-based material formulation applied on the distortional space:
 
+Only the non-zero partial derivatives have to be provided (by keyword), all others default to `None`.
+
 ```python
+from hyperelastic.models import InvariantsGradient, InvariantsHessian
+
+
 class MyInvariantsModel:
     def gradient(self, I1, I2, I3, statevars):
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the invariants of the right Cauchy-Green deformation tensor."""
 
-        return dWdI1, dWdI2, dWdI3, statevars
+        return InvariantsGradient(dWdI1=..., dWdI2=..., dWdI3=..., statevars=statevars)
 
-    def hessian(self, I1, I2, I3, statevars_old):
+    def hessian(self, I1, I2, I3, statevars):
         """The hessian as the second partial derivatives of the strain energy function
         w.r.t. the invariants of the right Cauchy-Green deformation tensor."""
 
-        return d2WdI1I1, d2WdI2I2, d2WdI3I3, d2WdI1I2, d2WdI2I3, d2WdI1I3
+        return InvariantsHessian(
+            d2WdI1dI1=...,
+            d2WdI2dI2=...,
+            d2WdI3dI3=...,
+            d2WdI1dI2=...,
+            d2WdI2dI3=...,
+            d2WdI1dI3=...,
+        )
 
 
 model = MyInvariantsModel()
@@ -73,18 +85,28 @@ The typical polynomial-based material formulations ([Neo-Hooke](https://en.wikip
 A minimal template for a principal stretch-based material formulation applied on the distortional space:
 
 ```python
+from hyperelastic.models import StretchesGradient, StretchesHessian
+
+
 class MyStretchesModel:
     def gradient(self, λ, statevars):
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the principal stretches."""
 
-        return [dWdλ1, dWdλ2, dWdλ3], statevars
+        return StretchesGradient(dWdλ=[dWdλ1, dWdλ2, dWdλ3], statevars=statevars)
 
-    def hessian(self, λ, statevars_old):
+    def hessian(self, λ, statevars):
         """The hessian as the second partial derivatives of the strain energy function
         w.r.t. the principal stretches."""
 
-        return d2Wdλ1dλ1, d2Wdλ2dλ2, d2Wdλ3dλ3, d2Wdλ1dλ2, d2Wdλ2dλ3, d2Wdλ1dλ3
+        return StretchesHessian(
+            d2Wdλ1dλ1=...,
+            d2Wdλ2dλ2=...,
+            d2Wdλ3dλ3=...,
+            d2Wdλ1dλ2=...,
+            d2Wdλ2dλ3=...,
+            d2Wdλ1dλ3=...,
+        )
 
 
 model = MyStretchesModel()

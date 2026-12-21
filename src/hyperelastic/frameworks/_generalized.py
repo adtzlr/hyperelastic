@@ -2,6 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..models._derivatives import _invariants_gradient, _invariants_hessian
 from ._stretches import Stretches, StretchesKinematics
 
 
@@ -289,9 +290,10 @@ class GeneralizedInvariants(Stretches):
             ``11, 22, 33, 12, 23, 13`` (None if ``hessian=False``).
         """
 
-        dWdI1, dWdI2, dWdI3, statevars_new = self.material.gradient(
-            k.I1, k.I2, k.I3, statevars
+        g, statevars_new = _invariants_gradient(
+            self.material.gradient(k.I1, k.I2, k.I3, statevars), statevars
         )
+        dWdI1, dWdI2, dWdI3 = g.dWdI1, g.dWdI2, g.dWdI3
 
         dWdλ = np.zeros_like(k.λ)
 
@@ -307,14 +309,11 @@ class GeneralizedInvariants(Stretches):
         if not hessian:
             return dWdλ, statevars_new, None
 
-        (
-            d2WdI1dI1,
-            d2WdI2dI2,
-            d2WdI3dI3,
-            d2WdI1dI2,
-            d2WdI2dI3,
-            d2WdI1dI3,
-        ) = self.material.hessian(k.I1, k.I2, k.I3, statevars)
+        h = _invariants_hessian(
+            self.material.hessian(k.I1, k.I2, k.I3, statevars), gradient=g
+        )
+        d2WdI1dI1, d2WdI2dI2, d2WdI3dI3 = h.d2WdI1dI1, h.d2WdI2dI2, h.d2WdI3dI3
+        d2WdI1dI2, d2WdI2dI3, d2WdI1dI3 = h.d2WdI1dI2, h.d2WdI2dI3, h.d2WdI1dI3
 
         dI1dE, dI2dE, dI3dE = k.dI1dE, k.dI2dE, k.dI3dE
 

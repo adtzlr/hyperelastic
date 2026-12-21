@@ -54,21 +54,18 @@ class SymbolicMaterialFormulation:
         )
 
     def gradient(self, stretches, statevars):
-        return [
-            self.dWdx(*stretches),
-            self.dWdy(*stretches),
-            self.dWdz(*stretches),
-        ], statevars
+        dWdλ = [self.dWdx(*stretches), self.dWdy(*stretches), self.dWdz(*stretches)]
+        return hel.models.StretchesGradient(dWdλ=dWdλ)
 
     def hessian(self, stretches, statevars):
-        return [
-            self.d2Wdxdx(*stretches),
-            self.d2Wdydy(*stretches),
-            self.d2Wdzdz(*stretches),
-            self.d2Wdxdy(*stretches),
-            self.d2Wdydz(*stretches),
-            self.d2Wdxdz(*stretches),
-        ]
+        return hel.models.StretchesHessian(
+            d2Wdλ1dλ1=self.d2Wdxdx(*stretches),
+            d2Wdλ2dλ2=self.d2Wdydy(*stretches),
+            d2Wdλ3dλ3=self.d2Wdzdz(*stretches),
+            d2Wdλ1dλ2=self.d2Wdxdy(*stretches),
+            d2Wdλ2dλ3=self.d2Wdydz(*stretches),
+            d2Wdλ1dλ3=self.d2Wdxdz(*stretches),
+        )
 
 
 def test_distortional_stretches_sympy():

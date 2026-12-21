@@ -1,3 +1,6 @@
+from .._derivatives import InvariantsGradient, InvariantsHessian
+
+
 class ThirdOrderDeformation:
     r"""Third Order Deformation isotropic hyperelastic material formulation based on the
     first and second invariant of the right Cauchy-Green deformation tensor. The strain
@@ -57,7 +60,6 @@ class ThirdOrderDeformation:
 
         dWdI1 = None
         dWdI2 = None
-        dWdI3 = None
 
         if self.C10 != 0 or self.C11 != 0 or self.C20 != 0 or self.C30 != 0:
             dWdI1 = 0
@@ -81,23 +83,19 @@ class ThirdOrderDeformation:
         if self.C30 != 0:
             dWdI1 += self.C30 * 3 * (I1 - self.undeformed) ** 2
 
-        return dWdI1, dWdI2, dWdI3, statevars
+        return InvariantsGradient(dWdI1=dWdI1, dWdI2=dWdI2, statevars=statevars)
 
     def hessian(self, I1, I2, I3, statevars):
         """The hessian as the second partial derivatives of the strain energy function
         w.r.t. the invariants."""
 
-        d2WdI1I1 = None
-        d2WdI2I2 = None
-        d2WdI3I3 = None
-        d2WdI1I2 = None
-        d2WdI2I3 = None
-        d2WdI1I3 = None
+        d2WdI1dI1 = None
+        d2WdI1dI2 = None
 
         if self.C20 != 0 or self.C30 != 0:
-            d2WdI1I1 = self.C20 * 2 + self.C30 * 6 * (I1 - self.undeformed)
+            d2WdI1dI1 = self.C20 * 2 + self.C30 * 6 * (I1 - self.undeformed)
 
         if self.C11 != 0:
-            d2WdI1I2 = self.C11
+            d2WdI1dI2 = self.C11
 
-        return d2WdI1I1, d2WdI2I2, d2WdI3I3, d2WdI1I2, d2WdI2I3, d2WdI1I3
+        return InvariantsHessian(d2WdI1dI1=d2WdI1dI1, d2WdI1dI2=d2WdI1dI2)

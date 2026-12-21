@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..math import cdya, dya, eigh, transpose
+from ..models._derivatives import _stretches_gradient, _stretches_hessian
 
 
 class Stretches:
@@ -162,21 +163,16 @@ class Stretches:
             ``11, 22, 33, 12, 23, 13`` (None if ``hessian=False``).
         """
 
-        dWdλ, statevars_new = self.material.gradient(k.λ, statevars)
-        dWdλ = np.asarray(dWdλ)
+        dWdλ, statevars_new = _stretches_gradient(
+            self.material.gradient(k.λ, statevars), statevars
+        )
 
         if not hessian:
             return dWdλ, statevars_new, None
 
-        d2Wdλdλ = self.material.hessian(k.λ, statevars)
-
-        if not isinstance(d2Wdλdλ, np.ndarray):
-            newshape = k.λ[0].shape
-            _d2Wdλdλ = np.zeros((6, *newshape))
-            for a in range(6):
-                if d2Wdλdλ[a] is not None:
-                    _d2Wdλdλ[a] = np.broadcast_to(d2Wdλdλ[a], newshape)
-            d2Wdλdλ = _d2Wdλdλ
+        d2Wdλdλ = _stretches_hessian(
+            self.material.hessian(k.λ, statevars), shape=k.λ[0].shape
+        )
 
         return dWdλ, statevars_new, d2Wdλdλ
 

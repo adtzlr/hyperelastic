@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 import hyperelastic as hel
+from hyperelastic.models import InvariantsGradient, InvariantsHessian
 from hyperelastic.models.generalized import deformation, strain
 
 
@@ -14,20 +15,24 @@ class InvariantsI123:
         dWdI1 = 0.3 + 0.2 * (I3 - 1)
         dWdI2 = 0.2 * (I2 - 3)
         dWdI3 = 2 * (I3 - 1) + 0.2 * (I1 - 3)
-        return dWdI1, dWdI2, dWdI3, statevars
+        return InvariantsGradient(dWdI1=dWdI1, dWdI2=dWdI2, dWdI3=dWdI3)
 
     def hessian(self, I1, I2, I3, statevars):
-        return None, 0.2 + 0 * I2, 2 + 0 * I3, None, None, 0.2 + 0 * I1
+        return InvariantsHessian(
+            d2WdI2dI2=0.2 + 0 * I2, d2WdI3dI3=2 + 0 * I3, d2WdI1dI3=0.2 + 0 * I1
+        )
 
 
 class StrainInvariantsI123:
     "W = a J1 + b J1^2 / 2 + c J2 + d J3 (strain-based invariants)"
 
     def gradient(self, I1, I2, I3, statevars):
-        return 0.5 + 0.1 * I1, 0.2 + 0 * I2, 0.3 + 0 * I3, statevars
+        return InvariantsGradient(
+            dWdI1=0.5 + 0.1 * I1, dWdI2=0.2 + 0 * I2, dWdI3=0.3 + 0 * I3
+        )
 
     def hessian(self, I1, I2, I3, statevars):
-        return 0.1 + 0 * I1, None, None, None, None, None
+        return InvariantsHessian(d2WdI1dI1=0.1 + 0 * I1)
 
 
 TOD = dict(C10=0.5, C01=0.1, C11=0.05, C20=-0.05, C30=0.02)

@@ -6,6 +6,9 @@ Models
    :undoc-members:
    :inherited-members:
 
+.. automodule:: hyperelastic.models._derivatives
+   :no-members:
+
 .. automodule:: hyperelastic.models.invariants
    :members:
    :undoc-members:

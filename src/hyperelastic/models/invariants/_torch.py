@@ -1,3 +1,6 @@
+from .._derivatives import InvariantsGradient, InvariantsHessian
+
+
 class TorchModel:
     r"""Isotropic hyperelastic material formulation based on a given strain energy
     density function ``fun(I1, I2, I3, **kwargs)`` per unit undeformed volume. The
@@ -82,19 +85,25 @@ class TorchModel:
         f = self.fun(I1, I2, I3, **self.kwargs)
         kwargs = dict(numpy=numpy, create_graph=create_graph, retain_graph=retain_graph)
 
-        return (*[self._grad(f, x, **kwargs) for x in [I1, I2, I3]], statevars)
+        dWdI1, dWdI2, dWdI3 = [self._grad(f, x, **kwargs) for x in [I1, I2, I3]]
+
+        return InvariantsGradient(
+            dWdI1=dWdI1, dWdI2=dWdI2, dWdI3=dWdI3, statevars=statevars
+        )
 
     def hessian(self, I1, I2, I3, statevars, numpy=True):
         """The hessian as the second partial derivatives of the strain energy function
         w.r.t. the invariants."""
         I1, I2, I3 = self._astensors(I1, I2, I3)
-        dWdI1, dWdI2, dWdI3, statevars = self.gradient(
+        g = self.gradient(
             I1, I2, I3, statevars, tensor=True, create_graph=True, numpy=False
         )
 
-        return [
-            self._grad(f, x, numpy=numpy)
-            for f, x in zip(
-                [dWdI1, dWdI2, dWdI3, dWdI1, dWdI2, dWdI1], [I1, I2, I3, I2, I3, I3]
-            )
-        ]
+        return InvariantsHessian(
+            d2WdI1dI1=self._grad(g.dWdI1, I1, numpy=numpy),
+            d2WdI2dI2=self._grad(g.dWdI2, I2, numpy=numpy),
+            d2WdI3dI3=self._grad(g.dWdI3, I3, numpy=numpy),
+            d2WdI1dI2=self._grad(g.dWdI1, I2, numpy=numpy),
+            d2WdI2dI3=self._grad(g.dWdI2, I3, numpy=numpy),
+            d2WdI1dI3=self._grad(g.dWdI1, I3, numpy=numpy),
+        )

@@ -36,12 +36,37 @@ class Space:
         self.force = force
         self.area = area
 
+        # the material parameters of the underlying model (e.g. for the composite
+        # materials of FElupe)
+        self.kwargs = _parameters(getattr(self, "material", None))
+
         if self.parallel:
             from einsumt import einsumt
 
             self.einsum = einsumt
         else:
             self.einsum = np.einsum
+
+    def __and__(self, other_material):
+        """Combine this space with another material to a composite material of FElupe,
+        e.g. a distortional space with a volumetric material.
+
+        ..  note::
+            This requires FElupe.
+
+        Examples
+        --------
+        >>> import felupe as fem
+        >>> import hyperelastic as hel
+
+        >>> model = hel.models.invariants.ThirdOrderDeformation(C10=0.5)
+        >>> umat = hel.DistortionalSpace(hel.InvariantsFramework(model))
+        >>> umat = umat & fem.Volumetric(bulk=5000)
+        """
+
+        from felupe import CompositeMaterial
+
+        return CompositeMaterial(self, other_material)
 
     def piola(self, F, S, detF=None, C4=None, invC=None):
         """Convert the Total-Lagrange stress or elasticity tensor to the chosen
@@ -137,3 +162,13 @@ class Space:
                     )
 
             return elasticity
+
+
+def _parameters(material):
+    """Return the material parameters of the (innermost) model of a material, i.e. the
+    ``kwargs`` of the model wrapped by a framework (empty if not available)."""
+
+    while hasattr(material, "material"):
+        material = material.material
+
+    return getattr(material, "kwargs", {})

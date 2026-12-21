@@ -48,6 +48,9 @@ class ThirdOrderDeformation:
         self.C20 = C20
         self.C30 = C30
 
+        # the material parameters
+        self.kwargs = dict(C10=C10, C01=C01, C11=C11, C20=C20, C30=C30)
+
         # value of invariants at the undeformed state
         self.undeformed = 0 if strain else 3
 

@@ -49,6 +49,9 @@ class Ogden:
         self.mu = mu
         self.alpha = alpha
 
+        # the material parameters
+        self.kwargs = dict(mu=mu, alpha=alpha)
+
     def gradient(self, stretches, statevars):
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the principal stretches."""

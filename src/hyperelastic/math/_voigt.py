@@ -276,7 +276,7 @@ def trace(A):
 
     >>> trA = trace(asvoigt(A))
     >>> trA
-    3.3
+    np.float64(3.3)
 
     >>> np.allclose(trA, np.trace(A))
     True
@@ -365,7 +365,7 @@ def det(A):
     >>> B = asvoigt(A)
 
     >>> det(B)
-    0.3169999999999993
+    np.float64(0.3169999999999993)
 
     >>> np.allclose(det(B), np.linalg.det(A))
     True
@@ -614,7 +614,7 @@ def ddot(A, B, mode=(2, 2)):
     >>> B4 = (np.einsum("ik,jl", A, A) + np.einsum("il,kj", A, A)) / 2
 
     >>> ddot(asvoigt(A), asvoigt(B), mode=(2, 2))
-    15.39
+    np.float64(15.39)
 
     >>> ddot(asvoigt(A), asvoigt(B4, mode=4), mode=(2, 4))
     array([18.899, 18.863, 21.698, 18.903, 20.253, 20.316])

@@ -6,6 +6,19 @@ class Ogden:
     stretches. The strain energy density per unit undeformed volume is given as a sum of
     individual contributions from the principal stretches.
 
+    Parameters
+    ----------
+    mu : array_like
+        Shear moduli for each term in the Ogden model.
+    alpha : array_like
+        Stretch exponents for each term in the Ogden model.
+    
+    Notes
+    -----
+    The material parameter :math:`\alpha` is denoted as :math:`k` in the mathematical
+    formulation, because the principal stretches are identified by
+    :math:`\lambda_\alpha`.
+
     ..  math::
 
         \psi(\lambda_\alpha) &= \sum_\alpha \psi_\alpha(\lambda_\alpha)
@@ -33,10 +46,6 @@ class Ogden:
     """
 
     def __init__(self, mu, alpha):
-        """Initialize the Third Order Deformation material formulation with its
-        parameters.
-        """
-
         self.mu = mu
         self.alpha = alpha
 

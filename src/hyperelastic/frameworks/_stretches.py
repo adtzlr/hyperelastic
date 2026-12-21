@@ -12,7 +12,7 @@ class Stretches:
     The gradient as well as the hessian of the strain energy function are carried out
     w.r.t. the right Cauchy-Green deformation tensor. Hence, the work-conjugate stress
     tensor is one half of the second Piola-Kirchhoff stress tensor and the fourth-order
-    elasticitiy tensor used here is a quarter of the Total-Lagrangian elasticity tensor.
+    elasticity tensor used here is a quarter of the Total-Lagrangian elasticity tensor.
 
     ..  math::
 

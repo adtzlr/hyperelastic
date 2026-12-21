@@ -50,7 +50,7 @@ class Distortional(Space):
         \hat{\boldsymbol{S}} = \frac{\partial \hat{\psi}}
             {\partial \frac{1}{2}\hat{\boldsymbol{C}}}
 
-    The (**phyiscally**) deviatoric projection is obtained by the partial derivative of
+    The (**physically**) deviatoric projection is obtained by the partial derivative of
     the distortional part of the right Cauchy-Green deformation tensor w.r.t. the right
     Cauchy-Green deformation tensor.
 

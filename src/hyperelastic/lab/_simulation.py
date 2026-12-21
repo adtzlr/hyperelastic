@@ -61,7 +61,7 @@ class Simulation(LabPlotter):
     >>> )
 
     The stress-stretch plot returns a figure which visualizes the force per undeformed
-    area vs. the ratio of the undeformed and deformed length.
+    area vs. the ratio of the deformed and undeformed length.
 
     >>> fig, ax = simulation.plot_stress_stretch()
     >>>

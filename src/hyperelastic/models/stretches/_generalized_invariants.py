@@ -199,7 +199,7 @@ class GeneralizedInvariantsModel:
             \frac{\partial^2 E_\alpha}{\partial \lambda_\alpha \partial \lambda_\beta}
 
     Note that
-    :math:`\frac{\partial^2 E_\alpha}{\partial \lambda_\alpha~\partial \lambda_\beta} = E''_\alpha \delta_{\alpha\beta}`, 
+    :math:`\frac{\partial^2 E_\alpha}{\partial \lambda_\alpha~\partial \lambda_\beta} = E''_\alpha \delta_{\alpha\beta}`,
     as :math:`E_\alpha` depends on :math:`\lambda_\alpha` only.
     """
 

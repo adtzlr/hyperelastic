@@ -12,7 +12,7 @@ class Ogden:
         Shear moduli for each term in the Ogden model.
     alpha : array_like
         Stretch exponents for each term in the Ogden model.
-    
+
     Notes
     -----
     The material parameter :math:`\alpha` is denoted as :math:`k` in the mathematical

@@ -67,9 +67,7 @@ def test_deformation_invariants():
 
 
 def test_deformation_invariants_broadcast():
-    model = hel.models.invariants.ThirdOrderDeformation(
-        C10=0.5
-    )
+    model = hel.models.invariants.ThirdOrderDeformation(C10=0.5)
     umat = hel.DeformationSpace(hel.InvariantsFramework(model))
     fea(umat).evaluate(verbose=2)
 

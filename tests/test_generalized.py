@@ -33,8 +33,8 @@ def test_generalized():
             dforce = np.diff(force)[0] / ϵ
 
             plt.plot(λ, force, label=f"k={k}")
-            plt.xlabel("stretch $\lambda_1$ $\longrightarrow$")
-            plt.ylabel("force per undeformed area $N_1/A$ $\longrightarrow$")
+            plt.xlabel(r"stretch $\lambda_1$ $\longrightarrow$")
+            plt.ylabel(r"force per undeformed area $N_1/A$ $\longrightarrow$")
             plt.title(title)
             plt.ylim(0, 5)
             plt.legend()

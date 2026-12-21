@@ -198,9 +198,9 @@ class GeneralizedInvariants(Stretches):
             \frac{\partial \psi}{\partial I_3} \frac{\partial I_3}{\partial E_\alpha}
             \right)
             \frac{\partial^2 E_\alpha}{\partial \lambda_\alpha \partial \lambda_\beta}
-    
+
     Note that
-    :math:`\frac{\partial^2 E_\alpha}{\partial \lambda_\alpha~\partial \lambda_\beta} = E''_\alpha \delta_{\alpha\beta}`, 
+    :math:`\frac{\partial^2 E_\alpha}{\partial \lambda_\alpha~\partial \lambda_\beta} = E''_\alpha \delta_{\alpha\beta}`,
     as :math:`E_\alpha` depends on :math:`\lambda_\alpha` only.
     """
 

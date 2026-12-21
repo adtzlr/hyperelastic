@@ -4,9 +4,15 @@ on:
   push:
     branches:
     - main
+    paths-ignore:
+    - '**/*.md'
+    - '**/*.rst'
   pull_request:
     branches:
     - main
+    paths-ignore:
+    - '**/*.md'
+    - '**/*.rst'
 
 jobs:
   run:
@@ -15,17 +21,25 @@ jobs:
     strategy:
       matrix:
         python-version: ["3.11", "3.15"]
+
     steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/checkout@v7
+
+    - uses: actions/setup-python@v7
       with:
         python-version: ${{ matrix.python-version }}
-    - uses: actions/checkout@v4
+        cache: "pip"
+
     - name: Test with tox
+      env:
+        # only the coverage report of Python 3.15 is uploaded
+        COVERAGE_ARGS: ${{ matrix.python-version == '3.15' && '--cov hyperelastic --cov-report xml --cov-report term' || '' }}
       run: |
-        pip install tox
-        tox -- --cov hyperelastic --cov-report xml --cov-report term
+        pip install tox tox-uv
+        tox -- $COVERAGE_ARGS
+
     - name: Upload coverage to Codecov
       if: ${{ matrix.python-version == '3.15' }}
-      uses: codecov/codecov-action@v4
+      uses: codecov/codecov-action@v7
       with:
         token: ${{ secrets.CODECOV_TOKEN }}

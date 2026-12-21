@@ -47,27 +47,6 @@ class Space:
         else:
             self.einsum = np.einsum
 
-    def __and__(self, other_material):
-        """Combine this space with another material to a composite material of FElupe,
-        e.g. a distortional space with a volumetric material.
-
-        ..  note::
-            This requires FElupe.
-
-        Examples
-        --------
-        >>> import felupe as fem
-        >>> import hyperelastic as hel
-
-        >>> model = hel.models.invariants.ThirdOrderDeformation(C10=0.5)
-        >>> umat = hel.DistortionalSpace(hel.InvariantsFramework(model))
-        >>> umat = umat & fem.Volumetric(bulk=5000)
-        """
-
-        from felupe import CompositeMaterial
-
-        return CompositeMaterial(self, other_material)
-
     def piola(self, F, S, detF=None, C4=None, invC=None):
         """Convert the Total-Lagrange stress or elasticity tensor to the chosen
         configurations for the differential force and area vectors by applying a
@@ -162,6 +141,27 @@ class Space:
                     )
 
             return elasticity
+
+    def __and__(self, other_material):
+        """Combine this space with another material to a composite material of FElupe,
+        e.g. a distortional space with a volumetric material.
+
+        ..  note::
+            This requires FElupe.
+
+        Examples
+        --------
+        >>> import felupe as fem
+        >>> import hyperelastic as hel
+
+        >>> model = hel.models.invariants.ThirdOrderDeformation(C10=0.5)
+        >>> umat = hel.DistortionalSpace(hel.InvariantsFramework(model))
+        >>> umat = umat & fem.Volumetric(bulk=5000)
+        """
+
+        from felupe import CompositeMaterial
+
+        return CompositeMaterial(self, other_material)
 
 
 def _parameters(material):

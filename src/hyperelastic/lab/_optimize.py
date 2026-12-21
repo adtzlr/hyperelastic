@@ -231,7 +231,7 @@ class Optimize:
         ax.legend(loc=2)
         text = "\n".join(
             [
-                rf"{n} = {p:1.2g} $\pm$ {2*s:1.2g}"
+                rf"{n} = {p:1.2g} $\pm$ {2 * s:1.2g}"
                 for n, p, s in zip(simulation.labels, self.parameters, self.errors)
             ]
         )

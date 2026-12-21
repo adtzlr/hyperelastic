@@ -1,6 +1,4 @@
-import numpy as np
-
-from ..math import astensor, asvoigt, cdya_ik, eye
+from ..math import asvoigt
 from ._space import Space
 
 

@@ -105,10 +105,12 @@ import hyperelastic
 stretch = np.linspace(0.7, 2.5, 181)
 parameters = {"C10": 0.3, "C01": 0.2}
 
+
 def material(C10, C01):
     tod = hyperelastic.models.invariants.ThirdOrderDeformation(C10=C10, C01=C01)
     framework = hyperelastic.InvariantsFramework(tod)
     return hyperelastic.DeformationSpace(framework)
+
 
 ux = hyperelastic.lab.Simulation(
     loadcase=hyperelastic.lab.Uniaxial(label="uniaxial"),

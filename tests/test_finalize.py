@@ -1,6 +1,5 @@
 import felupe as fem
 import numpy as np
-import torch
 
 import hyperelastic
 

@@ -1,6 +1,6 @@
 import numpy as np
 
-from ..math import astensor, asvoigt, cdya, cdya_ik, ddot, det, dya, eye, inv, trace
+from ..math import asvoigt, cdya, ddot, det, dya, eye, inv, trace
 from ._space import Space
 
 

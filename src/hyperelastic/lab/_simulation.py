@@ -64,9 +64,10 @@ class Simulation(LabPlotter):
     area vs. the ratio of the deformed and undeformed length.
 
     >>> fig, ax = simulation.plot_stress_stretch()
-    >>>
     >>> ax.legend()
+    <matplotlib.legend.Legend object at ...>
     >>> ax.set_title("Third-Order Deformation")
+    Text(0.5, 1.0, 'Third-Order Deformation')
 
     ..  image:: images/fig_simulation-tod.png
 

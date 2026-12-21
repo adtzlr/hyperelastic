@@ -83,7 +83,9 @@ test = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "src/hyperelastic"]
+addopts = ["--doctest-modules", "--import-mode=importlib"]
+doctest_optionflags = ["NORMALIZE_WHITESPACE", "ELLIPSIS"]
 
 [tool.setuptools.dynamic]
 version = {attr = "hyperelastic.__about__.__version__"}

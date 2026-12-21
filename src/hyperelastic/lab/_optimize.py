@@ -45,6 +45,7 @@ class Optimize:
     are scaled from the synthetic uniaxial experimental data to the other (synthetic)
     experiments.
 
+    >>> import hyperelastic
     >>> from hyperelastic import lab
 
     >>> experiments = [
@@ -125,8 +126,8 @@ class Optimize:
     ... )
 
     >>> parameters, pcov = optimize.curve_fit(method="lm")
-    >>> parameters
-    array([ 0.50430357, -0.01413309,  0.0141219 , -0.01641752,  0.00492179])
+    >>> parameters.round(4)
+    array([ 0.5043, -0.0141,  0.0141, -0.0164,  0.0049])
 
     >>> fig, ax = optimize.plot(title="Third-Order Deformation")
 

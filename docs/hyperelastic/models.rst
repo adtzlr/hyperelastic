@@ -15,3 +15,7 @@ Models
    :members:
    :undoc-members:
    :inherited-members:
+
+.. automodule:: hyperelastic.models.generalized
+   :members:
+   :undoc-members:

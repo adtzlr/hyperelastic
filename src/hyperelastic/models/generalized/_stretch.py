@@ -1,12 +1,51 @@
+r"""Generalized strain measures as functions of the principal stretches, which are used
+as arguments of the
+:class:`GeneralizedInvariants <.frameworks.GeneralizedInvariants>` framework.
+
+They belong to the material models because the choice of the strain measure (and its
+exponent) is a part of the constitutive formulation: the same invariant-based model,
+e.g. :class:`ThirdOrderDeformation <.models.invariants.ThirdOrderDeformation>`, is a
+different material formulation for each strain measure.
+
+Each function returns the strain measure :math:`E(\lambda)` with its first and second
+derivatives w.r.t. the stretch and the same quantities at the undeformed state for the
+reference exponent :math:`k=2`, which are used to normalize the generalized invariants.
+"""
+
+
 def strain(stretch, exponent):
-    "Seth-Hill strain as a function of the stretch (with first and second derivatives)."
+    r"""Seth-Hill strain as a function of the stretch, with its first and second
+    derivatives.
+
+    ..  math::
+
+        E(\lambda) &= \frac{1}{k} \left( \lambda^k - 1 \right)
+
+        E'(\lambda) &= \lambda^{k-1}
+
+        E''(\lambda) &= (k - 1) \lambda^{k-2}
+
+    Parameters
+    ----------
+    stretch : ndarray
+        The principal stretches.
+    exponent : float
+        The strain exponent :math:`k \ne 0`.
+
+    Returns
+    -------
+    tuple of ndarray and float
+        The strain, its first and second derivatives w.r.t. the stretch and the strain
+        with its first and second derivatives at :math:`\lambda=1` for the reference
+        exponent :math:`k=2` (Green-Lagrange strain).
+    """
 
     k = exponent
     λ = stretch
 
-    E = lambda λ, k: (λ**k - 1) / k  # noqa: E731
-    dEdλ = lambda λ, k: λ ** (k - 1)  # noqa: E731
-    d2Edλdλ = lambda λ, k: (k - 1) * λ ** (k - 2)  # noqa: E731
+    E = lambda λ, k: (λ**k - 1) / k
+    dEdλ = lambda λ, k: λ ** (k - 1)
+    d2Edλdλ = lambda λ, k: (k - 1) * λ ** (k - 2)
 
     E0 = E(λ=1, k=2)
     dEdλ0 = dEdλ(λ=1, k=2)
@@ -16,15 +55,38 @@ def strain(stretch, exponent):
 
 
 def deformation(stretch, exponent):
-    """Generalized deformation as a function of the stretch (with first and second
-    derivatives)."""
+    r"""Generalized deformation as a function of the stretch, with its first and
+    second derivatives.
+
+    ..  math::
+
+        C(\lambda) &= \lambda^k
+
+        C'(\lambda) &= k \lambda^{k-1}
+
+        C''(\lambda) &= k (k - 1) \lambda^{k-2}
+
+    Parameters
+    ----------
+    stretch : ndarray
+        The principal stretches.
+    exponent : float
+        The exponent :math:`k \ne 0`.
+
+    Returns
+    -------
+    tuple of ndarray and float
+        The deformation, its first and second derivatives w.r.t. the stretch and the
+        deformation with its first and second derivatives at :math:`\lambda=1` for the
+        reference exponent :math:`k=2` (right Cauchy-Green deformation).
+    """
 
     k = exponent
     λ = stretch
 
-    Ck = lambda λ, k: λ**k  # noqa: E731
-    dCkdλ = lambda λ, k: k * λ ** (k - 1)  # noqa: E731
-    d2Ckdλdλ = lambda λ, k: k * (k - 1) * λ ** (k - 2)  # noqa: E731
+    Ck = lambda λ, k: λ**k
+    dCkdλ = lambda λ, k: k * λ ** (k - 1)
+    d2Ckdλdλ = lambda λ, k: k * (k - 1) * λ ** (k - 2)
 
     C0 = Ck(λ=1, k=2)
     dCdλ0 = dCkdλ(λ=1, k=2)

@@ -178,10 +178,10 @@ class GeneralizedInvariants(Stretches):
             \frac{\partial^2 I_1}{\partial E_\alpha~\partial E_\beta}
             +
             \frac{\partial \psi}{\partial I_2}
-            \frac{\partial^2 I_1}{\partial E_\alpha~\partial E_\beta}
+            \frac{\partial^2 I_2}{\partial E_\alpha~\partial E_\beta}
             +
             \frac{\partial \psi}{\partial I_3}
-            \frac{\partial^2 I_1}{\partial E_\alpha~\partial E_\beta}
+            \frac{\partial^2 I_3}{\partial E_\alpha~\partial E_\beta}
 
     ..  math::
 

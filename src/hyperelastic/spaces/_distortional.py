@@ -1,6 +1,8 @@
+from dataclasses import dataclass
+
 import numpy as np
 
-from ..math import asvoigt, cdya, ddot, det, dya, eye, inv, transpose
+from ..math import cdya, ddot, det, dya, eye, inv, transpose
 from ._space import Space
 
 
@@ -151,47 +153,99 @@ class Distortional(Space):
 
         super().__init__(parallel=parallel, finalize=finalize, force=force, area=area)
 
+    def kinematics(self, x):
+        """The kinematics of the distortional space.
+
+        Parameters
+        ----------
+        x : list of ndarray
+            The list with the deformation gradient and the state variables.
+
+        Returns
+        -------
+        DistortionalKinematics
+            The deformation gradient, the right Cauchy-Green deformation tensor, its
+            third invariant, its inverse and its distortional part.
+        """
+
+        F = x[0]
+        C = self._right_cauchy_green(F)
+        I3 = det(C)
+
+        return DistortionalKinematics(
+            F=F, C=C, I3=I3, invC=inv(C, determinant=I3), Cu=I3 ** (-1 / 3) * C
+        )
+
+    def _stress(self, k, dWudCu):
+        """The scaled stress tensor of the distortional space, its double-dot product
+        with the right Cauchy-Green deformation tensor and the projected second
+        Piola-Kirchhoff stress tensor."""
+
+        Sb = 2 * k.I3 ** (-1 / 3) * dWudCu
+        SbC = ddot(Sb, k.C)
+        S = Sb - SbC / 3 * k.invC
+
+        return Sb, SbC, S
+
     def gradient(self, x):
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the deformation gradient."""
 
-        F, statevars = x[0], x[-1]
+        k = self.kinematics(x)
+        dWudCu, statevars_new, _ = self._material_derivatives(k.Cu, x[-1])
+        Sb, SbC, S = self._stress(k, dWudCu)
 
-        self.C = C = asvoigt(self.einsum("kI...,kJ...->IJ...", F, F))
-        self.I3 = I3 = det(C)
-        self.Cu = I3 ** (-1 / 3) * C
-        dWudCu, statevars_new = self.material.gradient(self.Cu, statevars)
-
-        self.Sb = Sb = 2 * I3 ** (-1 / 3) * dWudCu
-        self.SbC = SbC = ddot(Sb, C)
-        self.invC = invC = inv(C, determinant=I3)
-
-        self.S = Sb - SbC / 3 * invC
-
-        return [self.piola(F=F, S=self.S, detF=np.sqrt(self.I3)), statevars_new]
+        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
 
     def hessian(self, x):
         """The hessian as the second partial derivative of the strain energy function
         w.r.t. the deformation gradient."""
 
-        F, statevars = x[0], x[-1]
+        k = self.kinematics(x)
+        dWudCu, statevars_new, d2WudCudCu = self._material_derivatives(
+            k.Cu, x[-1], hessian=True
+        )
+        Sb, SbC, S = self._stress(k, dWudCu)
 
-        dWudF, statevars_new = self.gradient(x)
-        I = eye(self.C)
+        I = eye(k.C)
+        C4b = 4 * k.I3 ** (-2 / 3) * d2WudCudCu
 
-        d2WdCdC = self.material.hessian(self.Cu, statevars)
-        C4b = 4 * self.I3 ** (-2 / 3) * d2WdCdC
+        P4 = cdya(I, I) - dya(k.invC, k.C) / 3
+        I4 = cdya(k.invC, k.invC)
 
-        P4 = cdya(I, I) - dya(self.invC, self.C) / 3
-        I4 = cdya(self.invC, self.invC)
-
-        SbinvC = dya(self.Sb, self.invC)
+        SbinvC = dya(Sb, k.invC)
         invCSb = transpose(SbinvC)
-        invCinvC = dya(self.invC, self.invC)
+        invCinvC = dya(k.invC, k.invC)
 
-        C4 = 2 / 3 * (self.SbC * I4 - SbinvC - invCSb + self.SbC / 3 * invCinvC)
+        C4 = 2 / 3 * (SbC * I4 - SbinvC - invCSb + SbC / 3 * invCinvC)
 
         if np.any(C4b):
             C4 += ddot(ddot(P4, C4b, mode=(4, 4)), transpose(P4), mode=(4, 4))
 
-        return [self.piola(F=F, S=self.S, detF=np.sqrt(self.I3), C4=C4, invC=self.invC)]
+        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3), C4=C4, invC=k.invC)]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class DistortionalKinematics:
+    """The kinematics of the distortional space.
+
+    Attributes
+    ----------
+    F : ndarray
+        The deformation gradient.
+    C : ndarray
+        The right Cauchy-Green deformation tensor (reduced vector storage).
+    I3 : ndarray
+        The third invariant (the determinant) of the right Cauchy-Green deformation
+        tensor.
+    invC : ndarray
+        The inverse of the right Cauchy-Green deformation tensor.
+    Cu : ndarray
+        The distortional (unimodular) part of the right Cauchy-Green deformation tensor.
+    """
+
+    F: np.ndarray
+    C: np.ndarray
+    I3: np.ndarray
+    invC: np.ndarray
+    Cu: np.ndarray

@@ -93,7 +93,7 @@ def asvoigt(A, mode=2):
         return A[i, j]
 
     elif mode == 4:  # 3x3x3x3 major-symmetric tensor
-        B = np.zeros((6, 6, *A.shape[4:]))
+        B = np.zeros((6, 6, *A.shape[4:]), dtype=A.dtype)
         for i in range(3):
             for j in range(3):
                 B[i, j] = A[i, i, j, j]
@@ -497,7 +497,7 @@ def dot(A, B, mode=(2, 2)):
 
     if mode == (2, 2):
         trax = np.broadcast_shapes(A.shape[1:], B.shape[1:])
-        C = np.zeros((3, 3, *trax))
+        C = np.zeros((3, 3, *trax), dtype=np.result_type(A, B))
         C[0, 0] = A[0] * B[0] + A[3] * B[3] + A[5] * B[5]
         C[1, 1] = A[3] * B[3] + A[1] * B[1] + A[4] * B[4]
         C[2, 2] = A[4] * B[4] + A[5] * B[5] + A[2] * B[2]
@@ -513,7 +513,7 @@ def dot(A, B, mode=(2, 2)):
 
 def eye(A=None):
     r"""A 3x3 tensor in Voigt-storage with ones on the diagonal and zeros elsewhere. The
-    dimension is taken from the input argument (a symmetric second-order tensor in
+    dimension and the dtype are taken from the input argument (a symmetric second-order tensor in
     reduced vector storage).
 
     Parameters
@@ -546,10 +546,13 @@ def eye(A=None):
     """
 
     trax = ()
+    dtype = float
     if A is not None:
         trax = np.ones(len(A.shape[1:]), dtype=int)
+        if np.issubdtype(A.dtype, np.floating):
+            dtype = A.dtype
 
-    return np.array([1, 1, 1, 0, 0, 0], dtype=float).reshape(6, *trax)
+    return np.array([1, 1, 1, 0, 0, 0], dtype=dtype).reshape(6, *trax)
 
 
 def ddot(A, B, mode=(2, 2)):
@@ -632,7 +635,7 @@ def ddot(A, B, mode=(2, 2)):
 
     """
 
-    weights = np.array([1, 1, 1, 2, 2, 2])
+    weights = np.array([1, 1, 1, 2, 2, 2], dtype=np.result_type(A, B))
     if mode == (2, 2):
         return np.einsum("i...,i...,i->...", A, B, weights)
     elif mode == (4, 4):
@@ -927,7 +930,8 @@ def cdya(A, B, out=None):
     kj = b[k, j]
 
     if out is None:
-        out = np.zeros((6, *np.broadcast_shapes(A.shape, B.shape)))
+        shape = np.broadcast_shapes(A.shape, B.shape)
+        out = np.zeros((6, *shape), dtype=np.result_type(A, B))
 
     A, B = np.broadcast_arrays(A, B)
     Aik, Bjl, Ail, Bkj = A[ik], B[jl], A[il], B[kj]

@@ -188,7 +188,9 @@ class Stretches:
             return dWdλ, statevars_new, None
 
         d2Wdλdλ = _stretches_hessian(
-            self.material.hessian(k.λ, statevars), shape=k.λ[0].shape
+            self.material.hessian(k.λ, statevars),
+            shape=k.λ[0].shape,
+            dtype=k.λ.dtype,
         )
 
         return dWdλ, statevars_new, d2Wdλdλ
@@ -228,7 +230,9 @@ class Stretches:
         # limit for (nearly) equal principal stretches
         α, β = a[3:], b[3:]
         Δλ2 = λ[α] ** 2 - λ[β] ** 2
-        equal = np.isclose(Δλ2, 0)
+        # the errors of the difference quotient (loss of significance) and of the limit
+        # are of the same order for this tolerance
+        equal = np.abs(Δλ2) <= np.sqrt(np.finfo(λ.dtype).eps)
         f = np.where(
             equal,
             d2WdλC2[β] - d2WdλC2[3:],

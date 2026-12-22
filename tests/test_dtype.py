@@ -1,0 +1,135 @@
+"""The dtype of the deformation gradient is preserved."""
+
+import felupe as fem
+import numpy as np
+import pytest
+
+import hyperelastic as hel
+import hyperelastic.math as hm
+
+TOD = dict(C10=0.5, C01=0.1, C11=0.05, C20=-0.05, C30=0.02)
+
+
+def invariants(**kwargs):
+    model = hel.models.invariants.ThirdOrderDeformation(**kwargs)
+    return hel.InvariantsFramework(model)
+
+
+frameworks = {
+    "neo-hooke": lambda: invariants(C10=0.5),
+    "third-order-deformation": lambda: invariants(**TOD),
+    # e.g. the results of an optimization
+    "double-precision-parameters": lambda: invariants(
+        **{key: np.float64(value) for key, value in TOD.items()}
+    ),
+    "ogden": lambda: hel.StretchesFramework(
+        hel.models.stretches.Ogden(mu=[1.0, 0.1], alpha=[1.5, -2.0])
+    ),
+    "generalized": lambda: hel.GeneralizedInvariantsFramework(
+        hel.models.invariants.ThirdOrderDeformation(**TOD, strain=True),
+        fun=hel.models.generalized.strain,
+        exponent=1.4,
+    ),
+    "torch": lambda: hel.InvariantsFramework(
+        hel.models.invariants.TorchModel(
+            lambda I1, I2, I3: 0.5 * (I1 - 3) + 0.1 * (I1 - 3) * (I2 - 3)
+        )
+    ),
+}
+
+spaces = {
+    "deformation": hel.DeformationSpace,
+    "distortional": hel.DistortionalSpace,
+    "dilatational": hel.DilatationalSpace,
+}
+
+
+@pytest.mark.parametrize("force, area", [(None, 0), (None, None), (0, 0), (0, None)])
+@pytest.mark.parametrize("space", spaces.keys())
+@pytest.mark.parametrize("framework", frameworks.keys())
+def test_spaces(framework, space, force, area):
+    np.random.seed(7612)
+    F = np.eye(3).reshape(3, 3, 1, 1) + np.random.rand(3, 3, 8, 20) / 5
+    F = F.astype(np.float32)
+
+    umat = spaces[space](frameworks[framework](), force=force, area=area)
+
+    P32 = umat.gradient([F, None])[0]
+    A32 = umat.hessian([F, None])[0]
+    P64 = umat.gradient([F.astype(np.float64), None])[0]
+    A64 = umat.hessian([F.astype(np.float64), None])[0]
+
+    assert P32.dtype == A32.dtype == np.float32
+    assert P64.dtype == A64.dtype == np.float64
+
+    assert np.allclose(P32, P64, rtol=0, atol=1e-5 * np.abs(A64).max())
+    assert np.allclose(A32, A64, rtol=0, atol=1e-4 * np.abs(A64).max())
+
+
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("log10", range(-16, 0))
+def test_nearly_equal_stretches(log10, dtype):
+    """The loss of significance for nearly equal principal stretches is limited, also in
+    single-precision (Ogden with ``alpha=2`` vs. the analytic Neo-Hookean model)."""
+
+    F = np.diag([1.3, 1.3 + 10.0**log10, 0.8]).reshape(3, 3, 1, 1)
+
+    model = hel.models.stretches.Ogden(mu=[1.0], alpha=[2.0])
+    umat = hel.DistortionalSpace(hel.StretchesFramework(model))
+
+    A = umat.hessian([F.astype(dtype), None])[0]
+    expected = fem.NeoHooke(mu=1.0).hessian([F, None])[0]
+
+    tol = 10 * np.sqrt(np.finfo(dtype).eps)
+    assert np.allclose(A, expected, rtol=0, atol=tol)
+
+
+def test_math():
+    np.random.seed(18)
+    A = np.random.rand(3, 3, 4)
+    A = (A + np.swapaxes(A, 0, 1)).astype(np.float32)
+    a = hm.asvoigt(A)
+    a4 = hm.dya(a, a)
+
+    results = [
+        hm.astensor(a),
+        a4,
+        hm.asvoigt(hm.astensor(a4, mode=4), mode=4),
+        hm.det(a),
+        hm.dev(a),
+        hm.dot(a, a),
+        hm.eye(a),
+        hm.inv(a),
+        hm.trace(a),
+        hm.cdya(a, a),
+        hm.cdya_ik(a, a),
+        hm.ddot(a, a),
+        hm.ddot(a, a4, mode=(2, 4)),
+        hm.ddot(a4, a, mode=(4, 2)),
+        hm.ddot(a4, a4, mode=(4, 4)),
+        *hm.eigh(a),
+    ]
+    assert all(result.dtype == np.float32 for result in results)
+
+    # integers
+    assert hm.eye(np.ones(6, dtype=int)).dtype == np.float64
+
+
+def test_finite_element():
+    "A model of FElupe in single-precision."
+
+    region = fem.RegionHexahedron(fem.Cube(n=3)).astype(np.float32)
+    field = fem.FieldContainer([fem.Field(region, dim=3, dtype=np.float32)])
+    boundaries = fem.dof.uniaxial(field, clamped=True, return_loadcase=False)
+
+    umat = hel.DistortionalSpace(frameworks["ogden"]())
+    solid = fem.SolidBodyNearlyIncompressible(umat, field, bulk=50)
+    step = fem.Step(
+        items=[solid],
+        ramp={boundaries["move"]: fem.math.linsteps([0, 1], num=3)},
+        boundaries=boundaries,
+    )
+    fem.Job(steps=[step]).evaluate(verbose=0)
+
+    assert solid.results.stress[0].dtype == np.float32
+    assert solid.assemble.matrix().dtype == np.float32

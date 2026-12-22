@@ -129,7 +129,17 @@ class GeneralizedInvariants(Stretches):
     With the reference exponent of two, the factors are :math:`1` and :math:`-1/2` for
     the :func:`strain <.models.generalized.strain>` and both :math:`2` for the
     :func:`deformation <.models.generalized.deformation>`. These limits are used for an
-    exponent of zero.
+    exponent of zero. Without the normalization, the first invariant of the strain is
+    :math:`J_1 = \ln(\lambda_1 \lambda_2 \lambda_3)`, i.e. it only depends on the change
+    of the volume.
+
+    ..  note::
+
+        Both invariants depend on the same quantity in the limit. The parameters which
+        are related to the first and the second invariant, e.g. ``C10`` and ``C01`` of
+        the Mooney-Rivlin model, can't be identified independently: only one of them
+        is necessary for an exponent of zero and their identification is ill-conditioned
+        for exponents close to zero.
 
     ..  note::
 

@@ -8,7 +8,7 @@
 Hyperelastic splits an isotropic hyperelastic material formulation into three exchangeable parts: a **model** (the derivatives of the strain energy function), a **framework** (the invariants or principal stretches) and a **space** (the full, distortional or dilatational part of the deformation).
 
 - Write a new material model with only a few lines of code, the framework and the space provide the stress and elasticity tensors.
-- Analytical derivatives are typically faster than automatic differentiation, e.g. the elasticity tensor of the Ogden model is evaluated about five times faster than by [tensortrax](https://github.com/adtzlr/tensortrax).
+- The frameworks and spaces don't use automatic differentiation. A model is free to evaluate its derivatives manually, symbolically or by automatic differentiation. The performance is comparable to [tensortrax](https://github.com/adtzlr/tensortrax).
 - [NumPy](https://numpy.org/) is the only dependency. The materials are ready to use in [FElupe](https://felupe.readthedocs.io).
 
 # Installation

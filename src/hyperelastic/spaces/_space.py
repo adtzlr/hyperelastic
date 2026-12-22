@@ -1,7 +1,7 @@
 import numpy as np
 
 from .._chunks import evaluate_chunks
-from ..math import astensor, asvoigt, cdya_ik, det, eye, inv
+from ..math import astensor, asvoigt, cdya_ik, det, inv
 
 
 class Space:
@@ -159,99 +159,96 @@ class Space:
         return dWdC, statevars_new, d2WdCdC
 
     def piola(self, F, S, detF=None, C4=None, invC=None):
-        """Convert the Total-Lagrange stress or elasticity tensor to the chosen
+        r"""Convert the Total-Lagrange stress or elasticity tensor to the chosen
         configurations for the differential force and area vectors by applying a
         Piola-transformation.
+
+        Parameters
+        ----------
+        F : ndarray
+            The deformation gradient.
+        S : ndarray
+            The second Piola-Kirchhoff stress tensor (reduced vector storage).
+        detF : ndarray or None, optional
+            The determinant of the deformation gradient. If None, it is evaluated if
+            necessary (default is None).
+        C4 : ndarray or None, optional
+            The Total-Lagrangian elasticity tensor (reduced matrix storage). If None,
+            the stress tensor is transformed (default is None).
+        invC : ndarray or None, optional
+            The inverse of the right Cauchy-Green deformation tensor (reduced vector
+            storage). If None, it is evaluated if necessary (default is None).
+
+        Returns
+        -------
+        ndarray
+            The transformed stress or elasticity tensor. If ``finalize`` is False, the
+            given stress or elasticity tensor is returned.
+
+        Notes
+        -----
+        The elasticity tensor is transformed for the differential force vector in the
+        deformed
+
+        ..  math::
+
+            \mathbb{A}_{iJkL} = F_{iI} F_{kK} \mathbb{C}_{IJKL} + \delta_{ik} S_{JL}
+
+        or in the undeformed configuration,
+
+        ..  math::
+
+            \mathbb{A}_{IJKL} = \mathbb{C}_{IJKL} + C^{-1}_{IK} S_{JL}
+
+        where the last terms are the initial stress contributions. Each of the two
+        deformation gradients is applied in a separate step.
         """
 
+        if not self.finalize:
+            return S if C4 is None else C4
+
+        if self.area is None and detF is None:
+            detF = np.sqrt(det(self._right_cauchy_green(F)))
+
         if C4 is None:
-            stress = S
+            stress = astensor(S)
 
-            # piola transformation
-            if self.finalize:
-                stress = astensor(stress)
+            # force --> deformed configuration
+            if self.force is None:
+                stress = np.einsum("iI...,IJ...->iJ...", F, stress)
 
-                # force --> deformed configuration
-                if self.force is None:
-                    # check if destination array stress must be broadcasted
-                    new_shape = np.broadcast_shapes(F.shape, stress.shape)
-
-                    if not np.allclose(new_shape, stress.shape):
-                        # broadcast stress and make a writable contiguous copy
-                        stress = np.broadcast_to(stress, new_shape).copy()
-
-                    stress = np.einsum("iI...,IJ...->iJ...", F, stress, out=stress)
-
-                # area --> deformed configuration
-                if self.area is None:
-                    if detF is None:
-                        C = asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
-                        I3 = det(C)
-                        detF = np.sqrt(I3)
-
-                    stress = (
-                        np.einsum("jJ...,iJ...->ij...", F, stress, out=stress) / detF
-                    )
+            # area --> deformed configuration
+            if self.area is None:
+                stress = np.einsum("jJ...,iJ...->ij...", F, stress) / detF
 
             return stress
 
+        elasticity = astensor(C4, 4)
+
+        # force --> deformed configuration
+        if self.force is None:
+            elasticity = np.einsum("kK...,IJKL...->IJkL...", F, elasticity)
+            elasticity = np.einsum("iI...,IJkL...->iJkL...", F, elasticity)
+
+            # initial stress contribution (only the components i = k are not zero)
+            stress = astensor(S)
+            for i in range(3):
+                elasticity[i, :, i] += stress
+
+        # force --> undeformed configuration
         else:
-            elasticity = C4
+            if invC is None:
+                invC = inv(self._right_cauchy_green(F))
 
-            # piola transformation
-            if self.finalize:
-                elasticity = astensor(elasticity, 4)
-                I3 = None
+            # initial stress contribution
+            elasticity = elasticity + cdya_ik(invC, S)
 
-                # force --> deformed configuration
-                if self.force is None:
-                    # check if destination array elasticity must be broadcasted
-                    new_shape = np.broadcast_shapes((3, 3, *F.shape), elasticity.shape)
+        # area --> deformed configuration
+        if self.area is None:
+            elasticity = np.einsum("lL...,iJkL...->iJkl...", F, elasticity)
+            elasticity = np.einsum("jJ...,iJkl...->ijkl...", F, elasticity) / detF
 
-                    if not np.allclose(new_shape, elasticity.shape):
-                        # broadcast elasticity and make a writable contiguous copy
-                        elasticity = np.broadcast_to(elasticity, new_shape).copy()
-
-                    elasticity = np.einsum(
-                        "iI...,kK...,IJKL...->iJkL...", F, F, elasticity, out=elasticity
-                    )
-                    # initial stress contribution
-                    elasticity += cdya_ik(eye(S), S)
-
-                # force --> undeformed configuration
-                else:
-                    # inverse of right Cauchy-Green deformation tensor
-                    if invC is None:
-                        C = asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
-                        I3 = det(C)
-                        invC = inv(C, determinant=I3)
-
-                    # initial stress contribution
-                    elasticity += cdya_ik(invC, S)
-
-                # area --> deformed configuration
-                if self.area is None:
-                    # determinant of deformation gradient
-                    if detF is None:
-                        # determinant of right Cauchy-Green deformation tensor
-                        if I3 is None:
-                            C = asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
-                            I3 = det(C)
-
-                        detF = np.sqrt(I3)
-
-                    elasticity = (
-                        np.einsum(
-                            "jJ...,lL...,iJkL...->ijkl...",
-                            F,
-                            F,
-                            elasticity,
-                            out=elasticity,
-                        )
-                        / detF
-                    )
-
-            return elasticity
+        return elasticity
 
     def __and__(self, other_material):
         """Combine this space with another material to a composite material of FElupe,

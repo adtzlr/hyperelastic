@@ -123,7 +123,7 @@ def test_optimize_felupe(composite, create, initial, expected):
     assert res.cost < 1e-8
     assert umat.kwargs == initial_kwargs
 
-    parameters = {key: umat_new.kwargs[key] for key in initial}
+    parameters = {k: v for k, v in umat_new.kwargs.items() if k != "bulk"}
     x = deformation_gradient()
     P = create(**parameters).gradient(x)[0]
     assert np.allclose(P, reference.gradient(x)[0], rtol=1e-3, atol=1e-3)

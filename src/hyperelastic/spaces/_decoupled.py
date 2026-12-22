@@ -6,7 +6,7 @@ from ..math import det, inv
 from ..models._parameters import Parameters
 from ._dilatational import Dilatational, dilatational_derivatives
 from ._distortional import Distortional, distortional_elasticity, distortional_stress
-from ._space import Space, _material_derivatives, _parameters
+from ._space import Space, _initial, _material_derivatives, _parameters
 
 
 class Decoupled(Space):
@@ -41,12 +41,18 @@ class Decoupled(Space):
     distortional : object
         The framework (with a model) for the distortional space.
     dilatational : object
-        The framework (with a model) for the dilatational space.
+        The framework (with a model) or a volumetric model :math:`U(J)`, e.g.
+        :class:`Linear <.models.volumetric.Linear>`, for the dilatational space.
     parallel, finalize, force, area
         See the base-class of the spaces.
 
     Notes
     -----
+    ..  warning::
+        Do not use a decoupled space in ``SolidBodyNearlyIncompressible`` of FElupe, which
+        adds its own volumetric part. Take the distortional space for the solid body and
+        pass the volumetric model by its argument ``volumetric`` instead.
+
     A decoupled space is created by the combination of both spaces with ``&``, in any
     order.
 
@@ -92,7 +98,9 @@ class Decoupled(Space):
 
         # initial variables for calling
         # ``self.gradient(self.x)`` and ``self.hessian(self.x)``
-        statevars = [np.asarray(m.x[-1]) for m in (distortional, dilatational)]
+        statevars = [
+            np.asarray(x[-1]) for x in (distortional.x, _initial(dilatational))
+        ]
         self._statevars_shapes = [s.shape for s in statevars]
         self.x = [distortional.x[0], np.concatenate([s.ravel() for s in statevars])]
 
@@ -175,7 +183,7 @@ class Decoupled(Space):
         S = distortional_stress(k, dWudCu, JdU=JdU)
         statevars_new = self._join_statevars(x[-1], z1_new, z2_new)
 
-        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
+        return [self.piola(F=k.F, S=S), statevars_new]
 
     def _hessian(self, x):
         k = self.kinematics(x)
@@ -189,7 +197,7 @@ class Decoupled(Space):
         S = distortional_stress(k, dWudCu, JdU=JdU)
         C4 = distortional_elasticity(k, dWudCu, d2WudCudCu, JdU=JdU, J2d2U=J2d2U)
 
-        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3), C4=C4, invC=k.invC)]
+        return [self.piola(F=k.F, S=S, C4=C4, invC=k.invC)]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)

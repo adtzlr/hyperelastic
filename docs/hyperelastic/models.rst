@@ -19,6 +19,11 @@ Models
    :undoc-members:
    :inherited-members:
 
+.. automodule:: hyperelastic.models.volumetric
+   :members:
+   :special-members: __call__
+   :undoc-members:
+
 .. automodule:: hyperelastic.models.generalized
    :members:
    :undoc-members:

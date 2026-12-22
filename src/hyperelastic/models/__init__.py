@@ -1,4 +1,4 @@
-from . import generalized, invariants, stretches
+from . import generalized, invariants, stretches, volumetric
 from ._derivatives import (
     InvariantsGradient,
     InvariantsHessian,
@@ -11,6 +11,7 @@ __all__ = [
     "invariants",
     "stretches",
     "generalized",
+    "volumetric",
     "InvariantsGradient",
     "InvariantsHessian",
     "StretchesGradient",

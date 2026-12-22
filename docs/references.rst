@@ -9,6 +9,8 @@ References
 
 ..  [Flory1961] P. J. Flory, "Thermodynamic relations for high elastic materials", Transactions of the Faraday Society, vol. 57, p. 829, 1961. `doi:10.1039/tf9615700829 <https://doi.org/10.1039/tf9615700829>`__
 
+..  [HartmannNeff2003] S. Hartmann and P. Neff, "Polyconvexity of generalized polynomial-type hyperelastic strain energy functions for near-incompressibility", International Journal of Solids and Structures, vol. 40, no. 11, pp. 2767-2791, 2003. `doi:10.1016/S0020-7683(03)00086-6 <https://doi.org/10.1016/S0020-7683(03)00086-6>`__
+
 ..  [Hill1968] R. Hill, "On constitutive inequalities for simple materials - I", Journal of the Mechanics and Physics of Solids, vol. 16, no. 4, pp. 229-242, 1968. `doi:10.1016/0022-5096(68)90031-8 <https://doi.org/10.1016/0022-5096(68)90031-8>`__
 
 ..  [Holzapfel2000] G. A. Holzapfel, "Nonlinear Solid Mechanics: A Continuum Approach for Engineering", Wiley, 2000. ISBN 978-0-471-82319-3.

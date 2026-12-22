@@ -4,15 +4,19 @@ on:
   push:
     branches:
     - main
-    paths-ignore:
-    - '**/*.md'
-    - '**/*.rst'
+    paths:
+    - '**'
+    - '!**/*.md'
+    - '!**/*.rst'
+    - 'README.md'  # the examples are tested
   pull_request:
     branches:
     - main
-    paths-ignore:
-    - '**/*.md'
-    - '**/*.rst'
+    paths:
+    - '**'
+    - '!**/*.md'
+    - '!**/*.rst'
+    - 'README.md'  # the examples are tested
 
 jobs:
   run:

@@ -5,7 +5,7 @@ Getting Started
 
 The :mod:`Math <.math>`-module provides helpers in reduced vector `Voigt <https://en.wikipedia.org/wiki/Voigt_notation>`_ storage for symmetric three-dimensional second-order tensors along with a matrix storage for (at least minor) symmetric three-dimensional fourth-order tensors.
 
-Material :mod:`model formulations <.models>` have to be created as classes with methods for the evaluation of the `gradient` (stress) and the `hessian` (elasticity) of the strain energy function. It depends on the :mod:`Framework <.frameworks>` which derivatives have to be defined, e.g. the derivatives w.r.t. the invariants of the right Cauchy-Green deformation tensor or w.r.t. the principal stretches. An instance of a :mod:`Framework <.frameworks>` has to be *finalized* by the application on a :mod:`Space <.spaces>`.
+Material :mod:`model formulations <.models>` have to be created as classes with methods for the evaluation of the `gradient` (stress) and the `hessian` (elasticity) of the strain energy function. It depends on the :mod:`Framework <.frameworks>` which derivatives have to be defined, e.g. the derivatives w.r.t. the invariants of the right Cauchy-Green deformation tensor or w.r.t. the principal stretches. An instance of a :mod:`Framework <.frameworks>` has to be applied on a :mod:`Space <.spaces>`.
 
 First, let's import hyperelastic.
 
@@ -68,6 +68,9 @@ A minimal template for an invariant-based material formulation applied on the di
     model = MyInvariantsModel()
     framework = hyperelastic.InvariantsFramework(model)
     umat = hyperelastic.DistortionalSpace(framework)
+
+..  note::
+    The :class:`distortional space <.spaces.Distortional>` evaluates the model for the distortional part of the deformation, i.e. the third invariant is one and the derivatives w.r.t. the third invariant have no effect. It has no resistance against a change of volume, add a volumetric part to the material formulation, e.g. by ``umat & felupe.Volumetric(bulk=5000)``.
 
 
 Principal stretch-based material formulations

@@ -79,7 +79,6 @@ test = [
     "felupe",
     "sympy",
     "torch",
-    "einsumt",
 ]
 
 [tool.pytest.ini_options]

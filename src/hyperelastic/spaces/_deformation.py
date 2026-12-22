@@ -84,10 +84,7 @@ class Deformation(Space):
         F = x[0]
         return DeformationKinematics(F=F, C=self._right_cauchy_green(F))
 
-    def gradient(self, x):
-        """The gradient as the partial derivative of the strain energy function w.r.t.
-        the deformation gradient."""
-
+    def _gradient(self, x):
         k = self.kinematics(x)
         dWdC, statevars_new, _ = self._material_derivatives(k.C, x[-1])
 
@@ -95,10 +92,7 @@ class Deformation(Space):
 
         return [self.piola(F=k.F, S=S), statevars_new]
 
-    def hessian(self, x):
-        """The hessian as the second partial derivative of the strain energy function
-        w.r.t. the deformation gradient."""
-
+    def _hessian(self, x):
         k = self.kinematics(x)
         dWdC, statevars_new, d2WdCdC = self._material_derivatives(
             k.C, x[-1], hessian=True

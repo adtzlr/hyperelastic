@@ -80,6 +80,23 @@ def test_composite_spaces():
     assert np.allclose(K.toarray(), (K1 + K2).toarray())
 
 
+def test_chunks_parallel():
+    "The assembled vector and matrix don't depend on the chunks and the threads."
+    u = field()
+
+    umat = distortional()
+    umat.chunksize = None
+    r, K = assemble(umat, u)
+
+    for parallel in [False, True]:
+        umat = hel.DistortionalSpace(distortional().material, parallel=parallel)
+        umat.chunksize = 24
+        r1, K1 = assemble(umat, u)
+
+        assert np.allclose(r1.toarray(), r.toarray())
+        assert np.allclose(K1.toarray(), K.toarray())
+
+
 def test_solid_body_nearly_incompressible():
     u = field()
     solid = fem.SolidBodyNearlyIncompressible(distortional(), u, bulk=5000)

@@ -141,11 +141,10 @@ class Invariants:
 
     """
 
-    def __init__(self, material, nstatevars=0, parallel=False):
+    def __init__(self, material, nstatevars=0):
         """Initialize the Framework for an invariant-based isotropic hyperelastic
         material formulation."""
 
-        self.parallel = parallel
         self.material = material
 
         self.x = [np.eye(3), np.zeros(nstatevars)]

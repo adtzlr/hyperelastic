@@ -38,6 +38,7 @@ All notable changes to this project will be documented in this file. The format 
 - Remove the unused argument `parallel` of the frameworks ([#67](https://github.com/adtzlr/hyperelastic/pull/67)).
 - Remove the internal arguments `tensor`, `numpy`, `create_graph` and `retain_graph` of `TorchModel.gradient()` and `TorchModel.hessian()` ([#66](https://github.com/adtzlr/hyperelastic/pull/66)).
 - Remove the attributes `c1`, `c2`, `I10`, `I20` and `I30` of the generalized invariants. The coefficients of normalization are evaluated for the current exponent ([#71](https://github.com/adtzlr/hyperelastic/pull/71)).
+- Remove the duplicated API pages (`/api/...`) of the documentation ([#77](https://github.com/adtzlr/hyperelastic/pull/77)).
 
 ## [0.11.1] - 2026-12-21
 

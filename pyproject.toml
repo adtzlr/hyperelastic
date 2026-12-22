@@ -69,6 +69,7 @@ dependencies = [
 
 [project.optional-dependencies]
 docs = [
+    "sphinx",
     "pydata-sphinx-theme",
     "sphinx-copybutton",
     "myst-nb",
@@ -81,6 +82,9 @@ test = [
     "tensortrax",
     "torch",
 ]
+
+[dependency-groups]
+read-the-docs = ["hyperelastic[docs]"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src/hyperelastic"]

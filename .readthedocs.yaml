@@ -7,6 +7,7 @@ build:
 
 sphinx:
   configuration: docs/conf.py
+  fail_on_warning: false
 
 formats:
   - epub
@@ -14,7 +15,8 @@ formats:
 
 python:
   install:
-    - method: pip
+    - method: uv
+      command: sync
       path: .
-      extra_requirements:
-        - docs
+      groups:
+        - read-the-docs

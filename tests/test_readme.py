@@ -11,7 +11,7 @@ import hyperelastic as hel
 def test_readme():
     readme = Path(__file__).parents[1] / "README.md"
     blocks = re.findall(r"```python\n(.*?)```", readme.read_text("utf-8"), re.DOTALL)
-    assert len(blocks) == 4
+    assert len(blocks) == 5
 
     # the examples depend on each other
     namespace = {}
@@ -22,7 +22,7 @@ def test_readme():
     neo_hooke = hel.DistortionalSpace(
         hel.InvariantsFramework(namespace["NeoHooke"](mu=1.0))
     )
-    for umat in [neo_hooke, namespace["umat"]]:
+    for umat in [neo_hooke, namespace["umat_vol"], namespace["umat"]]:
         assert np.isclose(umat.hessian([np.eye(3), None])[0][0, 1, 0, 1], 1.0)
 
     # the finite element model is stretched by 100 percent

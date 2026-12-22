@@ -112,6 +112,43 @@ class GeneralizedInvariants(Stretches):
     :func:`deformation <.models.generalized.deformation>`, both with the exponent
     :math:`k`.
 
+    For the limit :math:`k \rightarrow 0`, i.e. the logarithmic (Hencky) strain, the
+    second derivative :math:`J''_{1,0}` is zero and the coefficient :math:`c_1` is
+    unbounded, for the deformation also :math:`c_2`. The normalized invariants have
+    finite limits for isochoric deformations with
+    :math:`\lambda_1 \lambda_2 \lambda_3 = 1`. Both limits depend on the same quantity.
+
+    ..  math::
+
+        \lim_{k \rightarrow 0} I_1 &= J_{1,0} + \frac{J''_{1,0,ref}}{3} \left(
+            \ln^2 \lambda_1 + \ln^2 \lambda_2 + \ln^2 \lambda_3 \right)
+
+        \lim_{k \rightarrow 0} I_2 &= J_{2,0} + \frac{J''_{2,0,ref}}{3} \left(
+            \ln^2 \lambda_1 + \ln^2 \lambda_2 + \ln^2 \lambda_3 \right)
+
+    With the reference exponent of two, the factors are :math:`1` and :math:`-1/2` for
+    the :func:`strain <.models.generalized.strain>` and both :math:`2` for the
+    :func:`deformation <.models.generalized.deformation>`. These limits are used for an
+    exponent of zero.
+
+    ..  note::
+
+        If the deformation is not isochoric, an additional part of the invariants, which
+        is proportional to :math:`\ln(\lambda_1 \lambda_2 \lambda_3) / k`, is unbounded.
+        It only contributes to the hydrostatic stress and is neglected for an exponent
+        of zero. The :class:`distortional space <.spaces.Distortional>` is not affected,
+        because it evaluates the framework for isochoric deformations and projects the
+        stress. In the :class:`deformation space <.spaces.Deformation>`, the hydrostatic
+        stress of an exponent of zero is not the limit of small exponents.
+
+    ..  note::
+
+        Avoid very small non-zero exponents. The relative error of the elasticity tensor
+        due to the loss of significance is proportional to :math:`\epsilon / k^2`, with
+        the machine precision :math:`\epsilon`, if the model is not linear in the
+        invariants. For double precision, it is about 1e-7 for :math:`k` = 1e-4 but
+        1e-3 for :math:`k` = 1e-6. Use an exponent of zero instead.
+
     The first partial derivatives of the strain energy function w.r.t. the invariants
 
     ..  math::
@@ -279,7 +316,16 @@ class GeneralizedInvariants(Stretches):
     def _normalization(self):
         """Return the coefficients of normalization and the strain at the undeformed
         state. They are always evaluated for the current keyword-arguments, which may be
-        changed, e.g. by an optimization."""
+        changed, e.g. by an optimization.
+
+        A coefficient is None if it is unbounded, i.e. in the logarithmic limit."""
+
+        return self._coefficients()[:3]
+
+    def _coefficients(self):
+        """Return the coefficients of normalization, the strain and its first derivative
+        at the undeformed state and the second derivatives of the invariants for the
+        reference strain."""
 
         E, dEdλ, d2Edλdλ, E0, dEdλ0, d2Edλdλ0 = self.strain(1, **self.kwargs)
 
@@ -289,7 +335,29 @@ class GeneralizedInvariants(Stretches):
         c2_upper = 3 * (d2Edλdλ0 + dEdλ0) * E0 - 3 / 2 * dEdλ0**2
         c2_lower = 3 * (d2Edλdλ + dEdλ) * E - 3 / 2 * dEdλ**2
 
-        return c1_upper / c1_lower, c2_upper / c2_lower, E
+        c1 = c1_upper / c1_lower if c1_lower != 0 else None
+        c2 = c2_upper / c2_lower if c2_lower != 0 else None
+
+        # Only the logarithmic strain E + E' ln(λ), or a constant value (E' = 0), is the
+        # limit of a normalized strain-stretch relation.
+        if (c1 is None and not self._is_logarithmic(E, dEdλ)) or (
+            c2 is None and c1 is not None
+        ):
+            raise ValueError(
+                "The generalized invariants can't be normalized because the first or "
+                "the second invariant of the strain-stretch relation doesn't "
+                "contribute to the initial shear modulus."
+            )
+
+        return c1, c2, E, dEdλ, c1_upper, c2_upper
+
+    def _is_logarithmic(self, E0, dEdλ0):
+        "Check if the strain is a linear function of the logarithmic stretch."
+
+        λ = np.array([0.5, 2.0, 3.0])
+        E = self.strain(λ, **self.kwargs)[0]
+
+        return np.allclose(E, E0 + dEdλ0 * np.log(λ))
 
     def kinematics(self, C, statevars):
         """The kinematics of the generalized-invariants framework.
@@ -313,7 +381,36 @@ class GeneralizedInvariants(Stretches):
         k = super().kinematics(C, statevars)
 
         E, dEdλ, d2Edλdλ = self.strain(k.λ, **self.kwargs)[:3]
-        c1, c2, Eu = self._normalization()
+        c1, c2, Eu, dEudλ, c1_upper, c2_upper = self._coefficients()
+
+        # logarithmic limit
+        if c1 is None:
+            L = np.log(k.λ)
+            S = L[0] ** 2 + L[1] ** 2 + L[2] ** 2
+
+            # The strain is constant, use the logarithmic strain instead.
+            if dEudλ == 0:
+                T = L[0] + L[1] + L[2]
+                a1, a2 = c1_upper / 3, c2_upper / 3
+
+                return GeneralizedInvariantsKinematics(
+                    C=k.C,
+                    λ=k.λ,
+                    N=k.N,
+                    M=k.M,
+                    E=L,
+                    dEdλ=1 / k.λ,
+                    d2Edλdλ=-1 / k.λ**2,
+                    I1=3 * Eu + a1 * S,
+                    I2=3 * Eu**2 + a2 * (S + T**2),
+                    I3=Eu**3 * np.ones_like(S),
+                    dI1dE=2 * a1 * L,
+                    dI2dE=2 * a2 * (L + T),
+                    dI3dE=np.zeros_like(L),
+                    d2I1dEdE=(2 * a1, 0),
+                    d2I2dEdE=(4 * a2, 2 * a2),
+                    d2I3dEdE=(0, 0),
+                )
 
         # strain invariants
         J1 = E[0] + E[1] + E[2]
@@ -323,6 +420,16 @@ class GeneralizedInvariants(Stretches):
         Eβ = E[[1, 0, 0]]
         Eγ = E[[2, 2, 1]]
 
+        if c1 is None:
+            a1 = c1_upper / 3
+            I1 = 3 * Eu + a1 * S
+            dI1dE = 2 * a1 / dEudλ * L
+            d2I1dEdE = (2 * a1 / dEudλ**2, 0)
+        else:
+            I1 = c1 * J1 - 3 * Eu * (c1 - 1)
+            dI1dE = c1 * np.ones_like(E)
+            d2I1dEdE = (0, 0)
+
         return GeneralizedInvariantsKinematics(
             C=k.C,
             λ=k.λ,
@@ -331,12 +438,15 @@ class GeneralizedInvariants(Stretches):
             E=E,
             dEdλ=dEdλ,
             d2Edλdλ=d2Edλdλ,
-            I1=c1 * J1 - 3 * Eu * (c1 - 1),
+            I1=I1,
             I2=c2 * J2 - 3 * Eu**2 * (c2 - 1),
             I3=J3,
-            dI1dE=c1 * np.ones_like(E),
+            dI1dE=dI1dE,
             dI2dE=c2 * (Eβ + Eγ),
             dI3dE=Eβ * Eγ,
+            d2I1dEdE=d2I1dEdE,
+            d2I2dEdE=(0, c2),
+            d2I3dEdE=(0, E[[2, 0, 1]]),
         )
 
     def _stretch_derivatives(self, k, statevars, hessian=False):
@@ -379,7 +489,6 @@ class GeneralizedInvariants(Stretches):
 
         α = [0, 1, 2, 0, 1, 0]
         β = [0, 1, 2, 1, 2, 2]
-        γ = [2, 0, 1]
 
         d2WdEαdEβ = np.zeros((6, *dWdλ.shape[1:]), dtype=dWdλ.dtype)
 
@@ -401,15 +510,15 @@ class GeneralizedInvariants(Stretches):
         if d2WdI1dI3 is not None:
             d2WdEαdEβ += d2WdI1dI3 * (dI1dE[α] * dI3dE[β] + dI3dE[α] * dI1dE[β])
 
-        # the second partial derivatives of the first invariant are zero
-
-        if dWdI2 is not None:
-            d2I2dEαdEβ = self._normalization()[1]
-            d2WdEαdEβ[3:] += dWdI2 * d2I2dEαdEβ
-
-        if dWdI3 is not None:
-            d2I3dEαdEβ = k.E[γ]
-            d2WdEαdEβ[3:] += dWdI3 * d2I3dEαdEβ
+        for dWdI, d2IdEdE in [
+            (dWdI1, k.d2I1dEdE),
+            (dWdI2, k.d2I2dEdE),
+            (dWdI3, k.d2I3dEdE),
+        ]:
+            # normal (11, 22, 33) and mixed (12, 23, 13) components, zero if scalar
+            for components, value in zip([slice(0, 3), slice(3, 6)], d2IdEdE):
+                if dWdI is not None and not (np.isscalar(value) and value == 0):
+                    d2WdEαdEβ[components] += dWdI * value
 
         # in-place modification (avoid the creation of a new array)
         d2Wdλdλ = d2WdEαdEβ
@@ -453,6 +562,9 @@ class GeneralizedInvariantsKinematics(StretchesKinematics):
     dI1dE, dI2dE, dI3dE : ndarray
         The partial derivatives of the generalized invariants w.r.t. the principal
         strains.
+    d2I1dEdE, d2I2dEdE, d2I3dEdE : tuple of float or ndarray
+        The normal ``(11, 22, 33)`` and mixed ``(12, 23, 13)`` components of the second
+        partial derivatives of the generalized invariants w.r.t. the principal strains.
     """
 
     E: np.ndarray
@@ -464,3 +576,6 @@ class GeneralizedInvariantsKinematics(StretchesKinematics):
     dI1dE: np.ndarray
     dI2dE: np.ndarray
     dI3dE: np.ndarray
+    d2I1dEdE: tuple
+    d2I2dEdE: tuple
+    d2I3dEdE: tuple

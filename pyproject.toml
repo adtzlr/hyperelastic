@@ -76,7 +76,9 @@ docs = [
 test = [
     "felupe",
     "matplotlib",
+    "mpmath",
     "sympy",
+    "tensortrax",
     "torch",
 ]
 

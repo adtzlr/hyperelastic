@@ -28,9 +28,10 @@ class GeneralizedInvariants(Stretches):
         J_3 &= E_1 E_2 E_3
 
     are formulated on a one-dimensional strain-stretch relation. For the family of
-    Seth-Hill strain measures see [Hill1968]_ and [MieheLambrecht2001]_. A one-parameter
-    family of invariants based on powers of the principal stretches, without a
-    normalization, is also given by [AnssariBenamGorielySaccomandi2024]_.
+    Seth-Hill strain measures see [Hill1968]_ and [MieheLambrecht2001]_. One-parameter
+    families of invariants based on powers of the principal stretches, without a
+    normalization, are also given by [AnssariBenamGorielySaccomandi2024]_ and
+    [PuglisiFazioSaccomandi2026]_.
 
     ..  math::
 
@@ -102,7 +103,8 @@ class GeneralizedInvariants(Stretches):
 
         c_2 &= \frac{J''_{2,0,ref}}{J''_{2,0}}
 
-    This normalization was introduced in version 0.9.0 of this package (August 2023).
+    The normalization of the invariants was introduced in version 0.6.0 of this package
+    and has its present form since version 0.9.0 (both August 2023).
 
     With the reference exponent of two, this leads to :math:`c_1 = 2/k` and
     :math:`c_2 = 1` for the :func:`strain <.models.generalized.strain>` and

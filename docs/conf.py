@@ -6,11 +6,11 @@
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
 
-# import os
-# import hyperelastic
+import datetime
 
 project = "Hyperelastic"
-copyright = "2024, Andreas Dutzler"
+year = datetime.date.today().year
+copyright = f"2023-{year}, Andreas Dutzler"
 author = "Andreas Dutzler"
 
 # -- General configuration ---------------------------------------------------
@@ -21,6 +21,7 @@ extensions = [
     "sphinx.ext.napoleon",
     "sphinx.ext.mathjax",
     "sphinx.ext.viewcode",
+    "sphinx.ext.intersphinx",
     "sphinx_copybutton",
     "myst_nb",
 ]
@@ -40,6 +41,12 @@ myst_url_schemes = ("http", "https", "mailto")
 
 nb_execution_mode = "off"
 
+intersphinx_mapping = {
+    "felupe": ("https://felupe.readthedocs.io/en/stable/", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "python": ("https://docs.python.org/3/", None),
+}
+
 templates_path = ["_templates"]
 exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
@@ -54,24 +61,6 @@ html_theme = "pydata_sphinx_theme"
 html_static_path = ["_static"]
 html_show_sourcelink = False
 html_logo = "_static/logo.png"
-
-# Define the json_url for our version switcher.
-# json_url = "https://hyperelastic.readthedocs.io/en/latest/_static/switcher.json"
-
-# Define the version we use for matching in the version switcher.
-# version_match = os.environ.get("READTHEDOCS_VERSION")
-# # If READTHEDOCS_VERSION doesn't exist, we're not on RTD
-# # If it is an integer, we're in a PR build and the version isn't correct.
-# if not version_match or version_match.isdigit():
-#     # For local development, infer the version to match from the package.
-#     release = hyperelastic.__version__
-#     if "dev" in release or "rc" in release:
-#         version_match = "latest"
-#         # We want to keep the relative reference if we are in dev mode
-#         # but we want the whole url if we are effectively in a released version
-#         json_url = "_static/switcher.json"
-#     else:
-#         version_match = "v" + release
 
 html_theme_options = {
     "icon_links": [
@@ -99,13 +88,16 @@ html_theme_options = {
         # "image_dark": "_static/logo-dark.png",
         "text": "Hyperelastic",
     },
+    "use_edit_page_button": True,
     "header_links_before_dropdown": 6,
-    # "switcher": {
-    #     "json_url": json_url,
-    #     "version_match": version_match,
-    # },
-    # "navbar_start": ["navbar-logo", "version-switcher"],
 }
 
 copybutton_prompt_text = r">>> |\.\.\. |\$ |In \[\d*\]: | {2,5}\.\.\.: | {5,8}: "
 copybutton_prompt_is_regexp = True
+
+html_context = {
+    "github_user": "adtzlr",
+    "github_repo": "hyperelastic",
+    "github_version": "main",
+    "doc_path": "docs/",
+}

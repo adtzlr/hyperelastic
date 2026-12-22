@@ -104,53 +104,38 @@ A minimal template for a principal stretch-based material formulation applied on
     framework = hyperelastic.StretchesFramework(model)
     umat = hyperelastic.DistortionalSpace(framework)
 
-Lab
-~~~
-
-In the :mod:`Lab <.lab>`, :class:`Simulations <.lab.Simulation>` on homogeneous load cases provide a visualization of the material response behaviour.
+Plot and fit with FElupe
+~~~~~~~~~~~~~~~~~~~~~~~~
+hyperelastic does not require `FElupe <https://felupe.readthedocs.io>`_, but its tools for constitutive materials may be used to plot the material behaviour and to fit the material parameters on experimental data. They are added to a :mod:`Space <.spaces>` by a decorator.
 
 ..  code-block:: python
 
     import numpy as np
-    import hyperelastic
+    from felupe.constitution import constitutive_material
 
-    stretch = np.linspace(0.7, 2.5, 181)
-    parameters = {"C10": 0.3, "C01": 0.2}
+    DistortionalSpace = constitutive_material(hyperelastic.DistortionalSpace)
 
-    def material(C10, C01):
-        tod = hyperelastic.models.invariants.ThirdOrderDeformation(C10=C10, C01=C01)
-        framework = hyperelastic.InvariantsFramework(tod)
-        return hyperelastic.DeformationSpace(framework)
-    
-    ux = hyperelastic.lab.Simulation(
-        loadcase=hyperelastic.lab.Uniaxial(label="uniaxial"),
-        stretch=np.linspace(0.7, 2.5),
-        material=material,
-        labels=parameters.keys(),
-        parameters=parameters.values(),
-    )
+    model = hyperelastic.models.stretches.Ogden(mu=[1.0], alpha=[2.0])
+    umat = DistortionalSpace(hyperelastic.StretchesFramework(model))
 
-    ps = hyperelastic.lab.Simulation(
-        loadcase=hyperelastic.lab.Planar(label="planar"),
-        stretch=np.linspace(1.0, 2.5),
-        material=material,
-        labels=parameters.keys(),
-        parameters=parameters.values(),
-    )
+    # uniaxial and biaxial tension: stretch and force per undeformed area
+    ux = np.array([[1.0, 1.2, 1.5, 2.0, 2.5], [0.0, 0.42, 0.79, 1.18, 1.49]])
+    bx = np.array([[1.0, 1.1, 1.3, 1.5, 1.7], [0.0, 0.42, 0.88, 1.13, 1.33]])
 
-    bx = hyperelastic.lab.Simulation(
-        loadcase=hyperelastic.lab.Biaxial(label="biaxial"),
-        stretch=np.linspace(1.0, 1.75),
-        material=material,
-        labels=parameters.keys(),
-        parameters=parameters.values(),
-    )
+    # fit all material parameters of the model
+    umat_new, result = umat.optimize(ux=ux, bx=bx, incompressible=True)
+    print(umat_new.kwargs)
 
-    fig, ax = ux.plot_stress_stretch(lw=2)
-    fig, ax = ps.plot_stress_stretch(ax=ax, lw=2)
-    fig, ax = bx.plot_stress_stretch(ax=ax, lw=2)
+    # plot the force per undeformed area vs. the stretch
+    ax = umat_new.plot(incompressible=True)
+    ax.plot(*ux, "C0x")
+    ax.plot(*bx, "C2x")
 
-    ax.legend()
-    ax.set_title(rf"Mooney-Rivlin (C10={parameters['C10']}, C01={parameters['C01']})")
+..  image:: images/fig_felupe-ogden.png
 
-..  image::  images/fig_lab-mr.png
+..  note::
+    The exponent of the :class:`generalized-invariants framework <.frameworks.GeneralizedInvariants>` is constant by default. It is only fitted if the framework is created with ``include_kwargs=True``.
+
+..  seealso::
+    `ConstitutiveMaterial <https://felupe.readthedocs.io/en/latest/felupe/constitution.html#felupe.ConstitutiveMaterial>`_
+        The methods ``plot()``, ``optimize()`` and ``is_stable()`` in the documentation of FElupe.

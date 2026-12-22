@@ -117,56 +117,15 @@ umat = hel.DistortionalSpace(framework)
 ### Available isotropic hyperelastic stretch-based material formulations
 - [Ogden](https://en.wikipedia.org/wiki/Ogden_(hyperelastic_model)) ([code](https://github.com/adtzlr/hyperelastic/blob/main/src/hyperelastic/models/stretches/_ogden.py))
 
-## Lab
-In the [`Lab`](https://github.com/adtzlr/hyperelastic/tree/main/src/hyperelastic/lab), [`Simulations`](https://github.com/adtzlr/hyperelastic/tree/main/src/hyperelastic/lab/_simulation.py) on homogeneous load cases provide a visualization of the material response behaviour.
+## Plot and fit with FElupe
+The tools for constitutive materials of [FElupe](https://felupe.readthedocs.io) may be used to plot the material behaviour and to fit the material parameters, see [Getting Started](https://hyperelastic.readthedocs.io/en/latest/tutorial/getting_started.html).
 
 ```python
-import numpy as np
-import hyperelastic
+from felupe.constitution import constitutive_material
 
-stretch = np.linspace(0.7, 2.5, 181)
-parameters = {"C10": 0.3, "C01": 0.2}
-
-
-def material(C10, C01):
-    tod = hyperelastic.models.invariants.ThirdOrderDeformation(C10=C10, C01=C01)
-    framework = hyperelastic.InvariantsFramework(tod)
-    return hyperelastic.DeformationSpace(framework)
-
-
-ux = hyperelastic.lab.Simulation(
-    loadcase=hyperelastic.lab.Uniaxial(label="uniaxial"),
-    stretch=np.linspace(0.7, 2.5),
-    material=material,
-    labels=parameters.keys(),
-    parameters=parameters.values(),
-)
-
-ps = hyperelastic.lab.Simulation(
-    loadcase=hyperelastic.lab.Planar(label="planar"),
-    stretch=np.linspace(1.0, 2.5),
-    material=material,
-    labels=parameters.keys(),
-    parameters=parameters.values(),
-)
-
-bx = hyperelastic.lab.Simulation(
-    loadcase=hyperelastic.lab.Biaxial(label="biaxial"),
-    stretch=np.linspace(1.0, 1.75),
-    material=material,
-    labels=parameters.keys(),
-    parameters=parameters.values(),
-)
-
-fig, ax = ux.plot_stress_stretch(lw=2)
-fig, ax = ps.plot_stress_stretch(ax=ax, lw=2)
-fig, ax = bx.plot_stress_stretch(ax=ax, lw=2)
-
-ax.legend()
-ax.set_title(rf"Mooney-Rivlin (C10={parameters['C10']}, C01={parameters['C01']})")
+umat = constitutive_material(hel.DistortionalSpace)(framework)
+ax = umat.plot(incompressible=True)
 ```
-
-![fig_lab-mr](https://github.com/adtzlr/hyperelastic/assets/5793153/1d4bb29b-885f-46d4-80dd-56e255b239eb)
 
 # License
 Hyperelastic - Constitutive hyperelastic material formulations for FElupe (C) 2024 Andreas Dutzler, Graz (Austria).

@@ -3,6 +3,8 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-22
+
 ### Added
 - Add `kinematics()` to the spaces and frameworks. The results are returned as frozen dataclasses, e.g. `DistortionalKinematics` or `InvariantsKinematics` ([#42](https://github.com/adtzlr/hyperelastic/pull/42)).
 - Add containers for the derivatives of the material models: `InvariantsGradient`, `InvariantsHessian`, `StretchesGradient` and `StretchesHessian` in `hyperelastic.models`. Only the non-zero derivatives have to be provided ([#43](https://github.com/adtzlr/hyperelastic/pull/43)).
@@ -63,6 +65,7 @@ All notable changes to this project will be documented in this file. The format 
 ## Previous versions
 See the [releases](https://github.com/adtzlr/hyperelastic/releases) on GitHub.
 
-[Unreleased]: https://github.com/adtzlr/hyperelastic/compare/v0.11.1...HEAD
+[Unreleased]: https://github.com/adtzlr/hyperelastic/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/adtzlr/hyperelastic/compare/v0.11.1...v0.12.0
 [0.11.1]: https://github.com/adtzlr/hyperelastic/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/adtzlr/hyperelastic/compare/v0.10.2...v0.11.0

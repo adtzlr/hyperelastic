@@ -43,6 +43,30 @@ class Space:
         else:
             self.einsum = np.einsum
 
+    def _right_cauchy_green(self, F):
+        "The right Cauchy-Green deformation tensor in reduced vector storage."
+        return asvoigt(self.einsum("kI...,kJ...->IJ...", F, F))
+
+    def _material_derivatives(self, C, statevars, hessian=False):
+        """Evaluate the gradient (and the hessian) of the material w.r.t. the given
+        right Cauchy-Green deformation tensor, without evaluating the gradient twice.
+
+        Returns
+        -------
+        tuple
+            The gradient, the new state variables and the hessian (None if
+            ``hessian=False``).
+        """
+
+        if hasattr(self.material, "_evaluate"):
+            return self.material._evaluate(C, statevars, hessian=hessian)
+
+        # fallback for materials which only provide the public methods
+        dWdC, statevars_new = self.material.gradient(C, statevars)
+        d2WdCdC = self.material.hessian(C, statevars) if hessian else None
+
+        return dWdC, statevars_new, d2WdCdC
+
     def piola(self, F, S, detF=None, C4=None, invC=None):
         """Convert the Total-Lagrange stress or elasticity tensor to the chosen
         configurations for the differential force and area vectors by applying a

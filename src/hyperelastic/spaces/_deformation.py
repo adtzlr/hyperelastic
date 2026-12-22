@@ -1,4 +1,7 @@
-from ..math import asvoigt
+from dataclasses import dataclass
+
+import numpy as np
+
 from ._space import Space
 
 
@@ -64,26 +67,59 @@ class Deformation(Space):
 
         super().__init__(parallel=parallel, finalize=finalize, force=force, area=area)
 
+    def kinematics(self, x):
+        """The kinematics of the deformation space.
+
+        Parameters
+        ----------
+        x : list of ndarray
+            The list with the deformation gradient and the state variables.
+
+        Returns
+        -------
+        DeformationKinematics
+            The deformation gradient and the right Cauchy-Green deformation tensor.
+        """
+
+        F = x[0]
+        return DeformationKinematics(F=F, C=self._right_cauchy_green(F))
+
     def gradient(self, x):
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the deformation gradient."""
 
-        F, statevars = x[0], x[-1]
+        k = self.kinematics(x)
+        dWdC, statevars_new, _ = self._material_derivatives(k.C, x[-1])
 
-        self.C = asvoigt(self.einsum("kI...,kJ...->IJ...", F, F))
-        dWdC, statevars_new = self.material.gradient(self.C, statevars)
+        S = 2 * dWdC
 
-        self.S = 2 * dWdC
-
-        return [self.piola(F=F, S=self.S), statevars_new]
+        return [self.piola(F=k.F, S=S), statevars_new]
 
     def hessian(self, x):
         """The hessian as the second partial derivative of the strain energy function
         w.r.t. the deformation gradient."""
 
-        F, statevars = x[0], x[-1]
+        k = self.kinematics(x)
+        dWdC, statevars_new, d2WdCdC = self._material_derivatives(
+            k.C, x[-1], hessian=True
+        )
 
-        dWdF, statevars_new = self.gradient(x)
-        d2WdCdC = self.material.hessian(self.C, statevars)
+        S = 2 * dWdC
 
-        return [self.piola(F=F, S=self.S, C4=4 * d2WdCdC)]
+        return [self.piola(F=k.F, S=S, C4=4 * d2WdCdC)]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class DeformationKinematics:
+    """The kinematics of the deformation space.
+
+    Attributes
+    ----------
+    F : ndarray
+        The deformation gradient.
+    C : ndarray
+        The right Cauchy-Green deformation tensor (reduced vector storage).
+    """
+
+    F: np.ndarray
+    C: np.ndarray

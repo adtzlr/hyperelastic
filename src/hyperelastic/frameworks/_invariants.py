@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import numpy as np
 
 from ..math import cdya, ddot, det, dya, eye, inv, trace
@@ -147,46 +149,75 @@ class Invariants:
 
         self.x = [np.eye(3), np.zeros(nstatevars)]
 
-    def gradient(self, C, statevars):
-        """The gradient as the partial derivative of the strain energy function w.r.t.
-        the right Cauchy-Green deformation tensor (one half of the second Piola
-        Kirchhoff stress tensor)."""
+    def kinematics(self, C, statevars):
+        """The kinematics of the invariant-based framework.
 
-        self.I = I = eye(C)
+        Parameters
+        ----------
+        C : ndarray
+            The right Cauchy-Green deformation tensor (reduced vector storage).
+        statevars : ndarray
+            The state variables.
 
-        self.I1 = I1 = trace(C)
-        self.I2 = (I1**2 - ddot(C, C)) / 2
-        self.I3 = I3 = det(C)
+        Returns
+        -------
+        InvariantsKinematics
+            The invariants of the right Cauchy-Green deformation tensor and their
+            partial derivatives w.r.t. the right Cauchy-Green deformation tensor.
+        """
 
-        self.dWdI1, self.dWdI2, self.dWdI3, statevars_new = self.material.gradient(
-            self.I1, self.I2, self.I3, statevars
+        I = eye(C)
+
+        I1 = trace(C)
+        I2 = (I1**2 - ddot(C, C)) / 2
+        I3 = det(C)
+
+        invC = inv(C, determinant=I3)
+
+        return InvariantsKinematics(
+            C=C,
+            I=I,
+            I1=I1,
+            I2=I2,
+            I3=I3,
+            invC=invC,
+            dI1dC=I,
+            dI2dC=I1 * I - C,
+            dI3dC=I3 * invC,
+        )
+
+    def _evaluate(self, C, statevars, hessian=False):
+        """Evaluate the gradient and, optionally, the hessian of the strain energy
+        function w.r.t. the right Cauchy-Green deformation tensor.
+
+        Returns
+        -------
+        tuple
+            The gradient, the new state variables and the hessian (None if
+            ``hessian=False``).
+        """
+
+        k = self.kinematics(C, statevars)
+
+        dWdI1, dWdI2, dWdI3, statevars_new = self.material.gradient(
+            k.I1, k.I2, k.I3, statevars
         )
 
         ntrax = len(C.shape[1:])
         dWdC = np.zeros((6, *np.ones(ntrax, dtype=int)))
 
-        if self.dWdI1 is not None:
-            self.dI1dC = I
-            dWdC = dWdC + self.dWdI1 * self.dI1dC
+        if dWdI1 is not None:
+            dWdC = dWdC + dWdI1 * k.dI1dC
 
-        if self.dWdI2 is not None:
-            self.dI2dC = I1 * I - C
-            dWdC = dWdC + self.dWdI2 * self.dI2dC
+        if dWdI2 is not None:
+            dWdC = dWdC + dWdI2 * k.dI2dC
 
-        if self.dWdI3 is not None:
-            self.invC = invC = inv(C, determinant=self.I3)
-            self.dI3dC = I3 * invC
-            dWdC = dWdC + self.dWdI3 * self.dI3dC
+        if dWdI3 is not None:
+            dWdC = dWdC + dWdI3 * k.dI3dC
 
-        return dWdC, statevars_new
+        if not hessian:
+            return dWdC, statevars_new, None
 
-    def hessian(self, C, statevars):
-        """The hessian as the second partial derivatives of the strain energy function
-        w.r.t. the right Cauchy-Green deformation tensor (a quarter of the Lagrangian
-        fourth-order elasticity tensor associated to the second Piola-Kirchhoff stress
-        tensor)."""
-
-        dWdC, statevars = self.gradient(C, statevars)
         (
             d2WdI1dI1,
             d2WdI2dI2,
@@ -194,27 +225,20 @@ class Invariants:
             d2WdI1dI2,
             d2WdI2dI3,
             d2WdI1dI3,
-        ) = self.material.hessian(self.I1, self.I2, self.I3, statevars)
-        I = self.I
+        ) = self.material.hessian(k.I1, k.I2, k.I3, statevars)
 
-        ntrax = len(C.shape[1:])
+        dI1dC, dI2dC, dI3dC = k.dI1dC, k.dI2dC, k.dI3dC
         d2WdCdC = np.zeros((6, 6, *np.ones(ntrax, dtype=int)))
 
-        if self.dWdI1 is not None:
-            dI1dC = self.dI1dC
-            # d2I1dCdC = 0
-            # d2WdCdC = d2WdCdC + self.dWdI1 * d2I1dCdC
+        # the second partial derivative of the first invariant is zero
 
-        if self.dWdI2 is not None:
-            dI2dC = self.dI2dC
-            d2I2dCdC = dya(I, I) - cdya(I, I)
-            d2WdCdC = d2WdCdC + self.dWdI2 * d2I2dCdC
+        if dWdI2 is not None:
+            d2I2dCdC = dya(k.I, k.I) - cdya(k.I, k.I)
+            d2WdCdC = d2WdCdC + dWdI2 * d2I2dCdC
 
-        if self.dWdI3 is not None:
-            dI3dC = self.dI3dC
-            invC = self.invC
-            d2I3dCdC = self.I3 * (dya(invC, invC) - cdya(invC, invC))
-            d2WdCdC = d2WdCdC + self.dWdI3 * d2I3dCdC
+        if dWdI3 is not None:
+            d2I3dCdC = k.I3 * (dya(k.invC, k.invC) - cdya(k.invC, k.invC))
+            d2WdCdC = d2WdCdC + dWdI3 * d2I3dCdC
 
         if d2WdI1dI1 is not None:
             d2WdCdC = d2WdCdC + d2WdI1dI1 * dya(dI1dC, dI1dC)
@@ -234,4 +258,51 @@ class Invariants:
         if d2WdI1dI3 is not None:
             d2WdCdC = d2WdCdC + d2WdI1dI3 * (dya(dI1dC, dI3dC) + dya(dI3dC, dI1dC))
 
-        return d2WdCdC
+        return dWdC, statevars_new, d2WdCdC
+
+    def gradient(self, C, statevars):
+        """The gradient as the partial derivative of the strain energy function w.r.t.
+        the right Cauchy-Green deformation tensor (one half of the second Piola
+        Kirchhoff stress tensor)."""
+
+        dWdC, statevars_new, _ = self._evaluate(C, statevars)
+        return dWdC, statevars_new
+
+    def hessian(self, C, statevars):
+        """The hessian as the second partial derivatives of the strain energy function
+        w.r.t. the right Cauchy-Green deformation tensor (a quarter of the Lagrangian
+        fourth-order elasticity tensor associated to the second Piola-Kirchhoff stress
+        tensor)."""
+
+        return self._evaluate(C, statevars, hessian=True)[2]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class InvariantsKinematics:
+    """The kinematics of the invariant-based framework.
+
+    Attributes
+    ----------
+    C : ndarray
+        The right Cauchy-Green deformation tensor (reduced vector storage).
+    I : ndarray
+        The identity tensor (reduced vector storage).
+    I1, I2, I3 : ndarray
+        The first, second and third invariant of the right Cauchy-Green deformation
+        tensor.
+    invC : ndarray
+        The inverse of the right Cauchy-Green deformation tensor.
+    dI1dC, dI2dC, dI3dC : ndarray
+        The partial derivatives of the invariants w.r.t. the right Cauchy-Green
+        deformation tensor.
+    """
+
+    C: np.ndarray
+    I: np.ndarray
+    I1: np.ndarray
+    I2: np.ndarray
+    I3: np.ndarray
+    invC: np.ndarray
+    dI1dC: np.ndarray
+    dI2dC: np.ndarray
+    dI3dC: np.ndarray

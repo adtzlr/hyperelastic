@@ -1,5 +1,12 @@
-from ._deformation import Deformation
-from ._dilatational import Dilatational
-from ._distortional import Distortional
+from ._deformation import Deformation, DeformationKinematics
+from ._dilatational import Dilatational, DilatationalKinematics
+from ._distortional import Distortional, DistortionalKinematics
 
-__all__ = ["Distortional", "Dilatational", "Deformation"]
+__all__ = [
+    "DilatationalKinematics",
+    "DistortionalKinematics",
+    "DeformationKinematics",
+    "Distortional",
+    "Dilatational",
+    "Deformation",
+]

@@ -1,6 +1,8 @@
+from dataclasses import dataclass
+
 import numpy as np
 
-from ._stretches import Stretches
+from ._stretches import Stretches, StretchesKinematics
 
 
 class GeneralizedInvariants(Stretches):
@@ -209,23 +211,8 @@ class GeneralizedInvariants(Stretches):
         """Initialize the generalized invariant-based isotropic hyperelastic material
         formulation."""
 
-        model = _GeneralizedInvariantsModel(material, fun, **kwargs)
-        super().__init__(material=model, nstatevars=nstatevars, parallel=parallel)
+        super().__init__(material=material, nstatevars=nstatevars, parallel=parallel)
 
-
-class _GeneralizedInvariantsModel:
-    """A stretch-based adapter for an invariant-based isotropic hyperelastic material
-    formulation, evaluated with the generalized invariants of the principal strains.
-    This adapter is a part of the
-    :class:`GeneralizedInvariants <.frameworks.GeneralizedInvariants>` framework, see
-    its docstring for the underlying derivation.
-    """
-
-    def __init__(self, material, fun, **kwargs):
-        """Initialize the generalized invariant-based isotropic hyperelastic material
-        formulation."""
-
-        self.material = material
         self.strain = fun
         self.kwargs = kwargs
 
@@ -245,52 +232,81 @@ class _GeneralizedInvariantsModel:
         self.I20 = 3 * E**2
         self.I30 = E**3
 
-    def gradient(self, stretches, statevars):
-        """The gradient as the partial derivative of the strain energy function w.r.t.
-        the principal stretches."""
+    def kinematics(self, C, statevars):
+        """The kinematics of the generalized-invariants framework.
 
-        # principal strains
-        self.E, self.dEdλ, self.d2Edλdλ = self.strain(stretches, **self.kwargs)[:3]
-        E = self.E
+        Parameters
+        ----------
+        C : ndarray
+            The right Cauchy-Green deformation tensor (reduced vector storage).
+        statevars : ndarray
+            The state variables.
+
+        Returns
+        -------
+        GeneralizedInvariantsKinematics
+            The kinematics of the stretch-based framework, extended by the principal
+            strains with their first and second derivatives w.r.t. the principal
+            stretches, the (normalized) generalized invariants and their partial
+            derivatives w.r.t. the principal strains.
+        """
+
+        k = super().kinematics(C, statevars)
+
+        E, dEdλ, d2Edλdλ = self.strain(k.λ, **self.kwargs)[:3]
 
         # strain invariants
-        I1 = E[0] + E[1] + E[2]
-        I2 = E[0] * E[1] + E[1] * E[2] + E[2] * E[0]
-        I3 = E[0] * E[1] * E[2]
-
-        self.I1 = self.c1 * I1 - self.I10 * (self.c1 - 1)
-        self.I2 = self.c2 * I2 - self.I20 * (self.c2 - 1)
-        self.I3 = I3
-
-        self.dWdI1, self.dWdI2, self.dWdI3, statevars_new = self.material.gradient(
-            self.I1, self.I2, self.I3, statevars
-        )
+        J1 = E[0] + E[1] + E[2]
+        J2 = E[0] * E[1] + E[1] * E[2] + E[2] * E[0]
+        J3 = E[0] * E[1] * E[2]
 
         Eβ = E[[1, 0, 0]]
         Eγ = E[[2, 2, 1]]
 
-        self.dI1dE = self.c1 * np.ones_like(E)
-        self.dI2dE = self.c2 * (Eβ + Eγ)
-        self.dI3dE = Eβ * Eγ
+        return GeneralizedInvariantsKinematics(
+            C=k.C,
+            λ=k.λ,
+            M=k.M,
+            E=E,
+            dEdλ=dEdλ,
+            d2Edλdλ=d2Edλdλ,
+            I1=self.c1 * J1 - self.I10 * (self.c1 - 1),
+            I2=self.c2 * J2 - self.I20 * (self.c2 - 1),
+            I3=J3,
+            dI1dE=self.c1 * np.ones_like(E),
+            dI2dE=self.c2 * (Eβ + Eγ),
+            dI3dE=Eβ * Eγ,
+        )
 
-        dWdλ = np.zeros_like(stretches)
+    def _stretch_derivatives(self, k, statevars, hessian=False):
+        """The partial derivatives of the strain energy function w.r.t. the principal
+        stretches, evaluated by the chain rule with the generalized invariants.
 
-        if self.dWdI1 is not None:
-            dWdλ += self.dWdI1 * self.dI1dE * self.dEdλ
+        Returns
+        -------
+        tuple
+            The gradient, the new state variables and the hessian with the components
+            ``11, 22, 33, 12, 23, 13`` (None if ``hessian=False``).
+        """
 
-        if self.dWdI2 is not None:
-            dWdλ += self.dWdI2 * self.dI2dE * self.dEdλ
+        dWdI1, dWdI2, dWdI3, statevars_new = self.material.gradient(
+            k.I1, k.I2, k.I3, statevars
+        )
 
-        if self.dWdI3 is not None:
-            dWdλ += self.dWdI3 * self.dI3dE * self.dEdλ
+        dWdλ = np.zeros_like(k.λ)
 
-        return dWdλ, statevars_new
+        if dWdI1 is not None:
+            dWdλ += dWdI1 * k.dI1dE * k.dEdλ
 
-    def hessian(self, stretches, statevars):
-        """The hessian as the second partial derivatives of the strain energy function
-        w.r.t. the principal stretches."""
+        if dWdI2 is not None:
+            dWdλ += dWdI2 * k.dI2dE * k.dEdλ
 
-        dWdλα, statevars_new = self.gradient(stretches, statevars)
+        if dWdI3 is not None:
+            dWdλ += dWdI3 * k.dI3dE * k.dEdλ
+
+        if not hessian:
+            return dWdλ, statevars_new, None
+
         (
             d2WdI1dI1,
             d2WdI2dI2,
@@ -298,20 +314,15 @@ class _GeneralizedInvariantsModel:
             d2WdI1dI2,
             d2WdI2dI3,
             d2WdI1dI3,
-        ) = self.material.hessian(self.I1, self.I2, self.I3, statevars)
+        ) = self.material.hessian(k.I1, k.I2, k.I3, statevars)
 
-        dI1dE = self.dI1dE
-        dI2dE = self.dI2dE
-        dI3dE = self.dI3dE
-        dEdλ = self.dEdλ
-        d2Edλdλ = self.d2Edλdλ
-
-        γ = [2, 0, 1]
-
-        d2WdEαdEβ = np.zeros((6, *dWdλα.shape[1:]))
+        dI1dE, dI2dE, dI3dE = k.dI1dE, k.dI2dE, k.dI3dE
 
         α = [0, 1, 2, 0, 1, 0]
         β = [0, 1, 2, 1, 2, 2]
+        γ = [2, 0, 1]
+
+        d2WdEαdEβ = np.zeros((6, *dWdλ.shape[1:]))
 
         if d2WdI1dI1 is not None:
             d2WdEαdEβ += d2WdI1dI1 * dI1dE[α] * dI1dE[β]
@@ -331,29 +342,63 @@ class _GeneralizedInvariantsModel:
         if d2WdI1dI3 is not None:
             d2WdEαdEβ += d2WdI1dI3 * (dI1dE[α] * dI3dE[β] + dI3dE[α] * dI1dE[β])
 
-        # if self.dWdI1 is not None:
-        #     d2I1dEαdEβ = 0
-        #     d2WdEαdEβ[3:] += self.dWdI2 * d2I1dEαdEβ
+        # the second partial derivatives of the first invariant are zero
 
-        if self.dWdI2 is not None:
+        if dWdI2 is not None:
             d2I2dEαdEβ = self.c2
-            d2WdEαdEβ[3:] += self.dWdI2 * d2I2dEαdEβ
+            d2WdEαdEβ[3:] += dWdI2 * d2I2dEαdEβ
 
-        if self.dWdI3 is not None:
-            d2I3dEαdEβ = self.E[γ]
-            d2WdEαdEβ[3:] += self.dWdI3 * d2I3dEαdEβ
+        if dWdI3 is not None:
+            d2I3dEαdEβ = k.E[γ]
+            d2WdEαdEβ[3:] += dWdI3 * d2I3dEαdEβ
 
         # in-place modification (avoid the creation of a new array)
-        d2Wdλαdλβ = d2WdEαdEβ
-        d2Wdλαdλβ *= dEdλ[α] * dEdλ[β]
+        d2Wdλdλ = d2WdEαdEβ
+        d2Wdλdλ *= k.dEdλ[α] * k.dEdλ[β]
 
-        if self.dWdI1 is not None:
-            d2Wdλαdλβ[:3] += self.dWdI1 * dI1dE * d2Edλdλ
+        if dWdI1 is not None:
+            d2Wdλdλ[:3] += dWdI1 * dI1dE * k.d2Edλdλ
 
-        if self.dWdI2 is not None:
-            d2Wdλαdλβ[:3] += self.dWdI2 * dI2dE * d2Edλdλ
+        if dWdI2 is not None:
+            d2Wdλdλ[:3] += dWdI2 * dI2dE * k.d2Edλdλ
 
-        if self.dWdI3 is not None:
-            d2Wdλαdλβ[:3] += self.dWdI3 * dI3dE * d2Edλdλ
+        if dWdI3 is not None:
+            d2Wdλdλ[:3] += dWdI3 * dI3dE * k.d2Edλdλ
 
-        return d2Wdλαdλβ
+        return dWdλ, statevars_new, d2Wdλdλ
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class GeneralizedInvariantsKinematics(StretchesKinematics):
+    """The kinematics of the generalized-invariants framework.
+
+    Attributes
+    ----------
+    C : ndarray
+        The right Cauchy-Green deformation tensor (reduced vector storage).
+    λ : ndarray
+        The principal stretches.
+    M : ndarray
+        The eigenbases (dyadic products of the eigenvectors) of the right Cauchy-Green
+        deformation tensor (reduced vector storage).
+    E : ndarray
+        The principal strains.
+    dEdλ, d2Edλdλ : ndarray
+        The first and second derivatives of the principal strains w.r.t. the principal
+        stretches.
+    I1, I2, I3 : ndarray
+        The (normalized) generalized invariants.
+    dI1dE, dI2dE, dI3dE : ndarray
+        The partial derivatives of the generalized invariants w.r.t. the principal
+        strains.
+    """
+
+    E: np.ndarray
+    dEdλ: np.ndarray
+    d2Edλdλ: np.ndarray
+    I1: np.ndarray
+    I2: np.ndarray
+    I3: np.ndarray
+    dI1dE: np.ndarray
+    dI2dE: np.ndarray
+    dI3dE: np.ndarray

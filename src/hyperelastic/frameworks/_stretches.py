@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 import numpy as np
 
 from ..math import cdya, dya, eigh, transpose
@@ -129,42 +131,79 @@ class Stretches:
 
         self.x = [np.eye(3), np.zeros(nstatevars)]
 
-    def gradient(self, C, statevars):
-        """The gradient as the partial derivative of the strain energy function w.r.t.
-        the right Cauchy-Green deformation tensor (one half of the second Piola
-        Kirchhoff stress tensor)."""
+    def kinematics(self, C, statevars):
+        """The kinematics of the stretch-based framework.
 
-        self.λ, self.M = eigh(C, fun=np.sqrt)
+        Parameters
+        ----------
+        C : ndarray
+            The right Cauchy-Green deformation tensor (reduced vector storage).
+        statevars : ndarray
+            The state variables.
 
-        self.dWdλ, statevars_new = self.material.gradient(self.λ, statevars)
-        self.dWdλ = np.asarray(self.dWdλ)
+        Returns
+        -------
+        StretchesKinematics
+            The principal stretches and the eigenbases of the right Cauchy-Green
+            deformation tensor.
+        """
 
-        self.dWdλC = self.dWdλ / (2 * self.λ)
+        λ, M = eigh(C, fun=np.sqrt)
+        return StretchesKinematics(C=C, λ=λ, M=M)
 
-        dWdC = np.sum(np.expand_dims(self.dWdλC, axis=1) * self.M, axis=0)
+    def _stretch_derivatives(self, k, statevars, hessian=False):
+        """The partial derivatives of the strain energy function w.r.t. the principal
+        stretches.
 
-        return dWdC, statevars_new
+        Returns
+        -------
+        tuple
+            The gradient, the new state variables and the hessian with the components
+            ``11, 22, 33, 12, 23, 13`` (None if ``hessian=False``).
+        """
 
-    def hessian(self, C, statevars):
-        """The hessian as the second partial derivatives of the strain energy function
-        w.r.t. the right Cauchy-Green deformation tensor (a quarter of the Lagrangian
-        fourth-order elasticity tensor associated to the second Piola-Kirchhoff stress
-        tensor)."""
+        dWdλ, statevars_new = self.material.gradient(k.λ, statevars)
+        dWdλ = np.asarray(dWdλ)
 
-        dWdC, statevars = self.gradient(C, statevars)
-        d2Wdλdλ = self.material.hessian(self.λ, statevars)
+        if not hessian:
+            return dWdλ, statevars_new, None
+
+        d2Wdλdλ = self.material.hessian(k.λ, statevars)
 
         if not isinstance(d2Wdλdλ, np.ndarray):
-            newshape = self.λ[0].shape
-            _d2Wdλdλ = np.zeros((6, *self.λ[0].shape))
+            newshape = k.λ[0].shape
+            _d2Wdλdλ = np.zeros((6, *newshape))
             for a in range(6):
                 if d2Wdλdλ[a] is not None:
                     _d2Wdλdλ[a] = np.broadcast_to(d2Wdλdλ[a], newshape)
             d2Wdλdλ = _d2Wdλdλ
 
-        λ = self.λ
-        M = self.M
-        dWdλC = self.dWdλC
+        return dWdλ, statevars_new, d2Wdλdλ
+
+    def _evaluate(self, C, statevars, hessian=False):
+        """Evaluate the gradient and, optionally, the hessian of the strain energy
+        function w.r.t. the right Cauchy-Green deformation tensor.
+
+        Returns
+        -------
+        tuple
+            The gradient, the new state variables and the hessian (None if
+            ``hessian=False``).
+        """
+
+        k = self.kinematics(C, statevars)
+        dWdλ, statevars_new, d2Wdλdλ = self._stretch_derivatives(
+            k, statevars, hessian=hessian
+        )
+
+        λ = k.λ
+        M = k.M
+
+        dWdλC = dWdλ / (2 * λ)
+        dWdC = np.sum(np.expand_dims(dWdλC, axis=1) * M, axis=0)
+
+        if not hessian:
+            return dWdC, statevars_new, None
 
         a = [0, 1, 2, 0, 1, 0]
         b = [0, 1, 2, 1, 2, 2]
@@ -189,4 +228,40 @@ class Stretches:
 
                 d2WdCdC += d2WdλC2[m] * transpose(M4) + f * 2 * cdya(M[α], M[β])
 
-        return d2WdCdC
+        return dWdC, statevars_new, d2WdCdC
+
+    def gradient(self, C, statevars):
+        """The gradient as the partial derivative of the strain energy function w.r.t.
+        the right Cauchy-Green deformation tensor (one half of the second Piola
+        Kirchhoff stress tensor)."""
+
+        dWdC, statevars_new, _ = self._evaluate(C, statevars)
+        return dWdC, statevars_new
+
+    def hessian(self, C, statevars):
+        """The hessian as the second partial derivatives of the strain energy function
+        w.r.t. the right Cauchy-Green deformation tensor (a quarter of the Lagrangian
+        fourth-order elasticity tensor associated to the second Piola-Kirchhoff stress
+        tensor)."""
+
+        return self._evaluate(C, statevars, hessian=True)[2]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True, eq=False)
+class StretchesKinematics:
+    """The kinematics of the stretch-based framework.
+
+    Attributes
+    ----------
+    C : ndarray
+        The right Cauchy-Green deformation tensor (reduced vector storage).
+    λ : ndarray
+        The principal stretches.
+    M : ndarray
+        The eigenbases (dyadic products of the eigenvectors) of the right Cauchy-Green
+        deformation tensor (reduced vector storage).
+    """
+
+    C: np.ndarray
+    λ: np.ndarray
+    M: np.ndarray

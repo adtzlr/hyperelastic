@@ -27,7 +27,11 @@ class GeneralizedInvariants(Stretches):
 
         J_3 &= E_1 E_2 E_3
 
-    are formulated on a one-dimensional strain-stretch relation.
+    are formulated on a one-dimensional strain-stretch relation. For the family of
+    Seth-Hill strain measures see [Hill1968]_ and [MieheLambrecht2001]_. One-parameter
+    families of invariants based on powers of the principal stretches, without a
+    normalization, are also given by [AnssariBenamGorielySaccomandi2024]_ and
+    [PuglisiFazioSaccomandi2026]_.
 
     ..  math::
 
@@ -74,7 +78,16 @@ class GeneralizedInvariants(Stretches):
 
         E''_0 &= E''(\lambda=1)
 
-    The second partial derivative of the strain w.r.t. the stretch must be
+    The coefficients of normalization are chosen such that the initial shear modulus
+    does not depend on the strain-stretch relation. For this purpose, the second
+    derivatives of the invariants w.r.t. the stretch are evaluated at the undeformed
+    state of an incompressible uniaxial deformation
+
+    ..  math::
+
+        \lambda_1 = \lambda \qquad \lambda_2 = \lambda_3 = \lambda^{-1/2}
+
+    where the first derivatives are zero. The strain and its derivatives must also be
     provided for a reference strain, e.g. the Green-Lagrange strain measure (at the
     undeformed state).
 
@@ -89,6 +102,15 @@ class GeneralizedInvariants(Stretches):
         c_1 &= \frac{J''_{1,0,ref}}{J''_{1,0}}
 
         c_2 &= \frac{J''_{2,0,ref}}{J''_{2,0}}
+
+    The normalization of the invariants was introduced in version 0.6.0 of this package
+    and has its present form since version 0.9.0 (both August 2023).
+
+    With the reference exponent of two, this leads to :math:`c_1 = 2/k` and
+    :math:`c_2 = 1` for the :func:`strain <.models.generalized.strain>` and
+    :math:`c_1 = c_2 = 4/k^2` for the
+    :func:`deformation <.models.generalized.deformation>`, both with the exponent
+    :math:`k`.
 
     The first partial derivatives of the strain energy function w.r.t. the invariants
 

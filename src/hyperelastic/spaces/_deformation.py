@@ -30,7 +30,7 @@ class Deformation(Space):
     ..  math::
 
         \mathbb{C} = \frac{\partial^2 \psi}{\partial \frac{1}{2}\boldsymbol{C}~
-            \frac{1}{2}\boldsymbol{C}}
+            \partial \frac{1}{2}\boldsymbol{C}}
 
 
     Given a Total-Lagrange material formulation, for the variation and linearization of
@@ -55,6 +55,18 @@ class Deformation(Space):
         \boldsymbol{P} &= \boldsymbol{F} \boldsymbol{S}
 
         \mathbb{A}_{iJkL} &= F_{iI} F_{kK} \mathbb{C}_{IJKL} + \delta_{ik} S_{JL}
+
+    ..  note::
+        A strain energy function which is formulated for incompressible materials, e.g.
+        the Neo-Hookean model :math:`\psi = C_{10} (I_1 - 3)`, is not stress-free at the
+        undeformed state if it is applied on the deformation space,
+
+        ..  math::
+
+            \boldsymbol{P}(\boldsymbol{F} = \boldsymbol{1}) = 2 C_{10} \boldsymbol{1}
+
+        A hydrostatic pressure, which results from the constraint of incompressibility,
+        or an additional volumetric term, e.g. :math:`-2 C_{10} \ln J`, is required.
 
     """
 

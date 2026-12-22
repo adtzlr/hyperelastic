@@ -7,6 +7,78 @@ from ._space import Space
 
 
 class Dilatational(Space):
+    r"""The dilatational (part of the deformation) space is a partial deformation with a
+    pure change of volume. It is the counterpart of the
+    :class:`distortional space <.spaces.Distortional>` in the multiplicative split of the
+    deformation gradient [Flory1961]_.
+
+    ..  math::
+
+        \boldsymbol{F} = \overset{\circ}{\boldsymbol{F}} \hat{\boldsymbol{F}} =
+            \hat{\boldsymbol{F}} \overset{\circ}{\boldsymbol{F}}
+
+    This class takes a Total-Lagrange material formulation and applies it only on the
+    dilatational space.
+
+    ..  math::
+
+        \overset{\circ}{\psi} =
+            \psi(\overset{\circ}{\boldsymbol{C}}(\boldsymbol{F}))
+
+    The dilatational part of the right Cauchy-Green deformation tensor is evaluated by
+    the help of its third invariant (the determinant). It is a spherical tensor with the
+    determinant of the right Cauchy-Green deformation tensor.
+
+    ..  math::
+
+        \overset{\circ}{\boldsymbol{C}} = I_3^{1/3} \boldsymbol{1}
+
+    The partial derivative of the dilatational part of the right Cauchy-Green
+    deformation tensor w.r.t. the right Cauchy-Green deformation tensor
+
+    ..  math::
+
+        \frac{\partial \overset{\circ}{\boldsymbol{C}}}{\partial \boldsymbol{C}} =
+            \frac{1}{3} I_3^{1/3} \boldsymbol{1} \otimes \boldsymbol{C}^{-1}
+
+    is used to perform the dilatational space projection of the second Piola-Kirchhoff
+    stress tensor. The result is a **physically** hydrostatic stress tensor. The stress
+    tensor in the dilatational space, scaled by :math:`I_3^{1/3}`, is denoted by an
+    overset bar.
+
+    ..  math::
+
+        \overset{\circ}{\boldsymbol{S}} &= \frac{\partial \overset{\circ}{\psi}}
+            {\partial \frac{1}{2}\overset{\circ}{\boldsymbol{C}}}
+
+        \bar{\boldsymbol{S}} &= I_3^{1/3} \overset{\circ}{\boldsymbol{S}}
+
+        \boldsymbol{S} &= \frac{\text{tr}(\bar{\boldsymbol{S}})}{3} \boldsymbol{C}^{-1}
+
+    The fourth-order Total-Lagrangian elasticity tensor is obtained by the second partial
+    derivative of the strain energy function w.r.t. the Green-Lagrange strain tensor.
+
+    ..  math::
+
+        \overset{\circ}{\mathbb{C}} &= \frac{\partial^2 \overset{\circ}{\psi}}
+            {\partial \frac{1}{2}\overset{\circ}{\boldsymbol{C}}~
+            \partial \frac{1}{2}\overset{\circ}{\boldsymbol{C}}}
+
+        \bar{\mathbb{C}} &= I_3^{2/3} \overset{\circ}{\mathbb{C}}
+
+        \mathbb{C} &= \frac{1}{9} \left(
+                2~\text{tr}(\bar{\boldsymbol{S}})
+                + \boldsymbol{1} : \bar{\mathbb{C}} : \boldsymbol{1}
+            \right) \boldsymbol{C}^{-1} \otimes \boldsymbol{C}^{-1}
+            - \frac{2}{3} \text{tr}(\bar{\boldsymbol{S}})~
+            \boldsymbol{C}^{-1} \odot \boldsymbol{C}^{-1}
+
+    The transformation of the stress and elasticity tensors for the variation and
+    linearization of the virtual work of internal forces is given in the
+    :class:`deformation space <.spaces.Deformation>`.
+
+    """
+
     def __init__(self, material, parallel=False, finalize=True, force=None, area=0):
         self.material = material
 

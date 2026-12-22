@@ -20,6 +20,12 @@ This package provides the essential building blocks for constitutive hyperelasti
    hyperelastic/models
    hyperelastic/math
 
+.. toctree::
+   :maxdepth: 1
+   :caption: Appendix:
+
+   references
+
 Indices and Tables
 ------------------
 

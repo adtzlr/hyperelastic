@@ -21,6 +21,9 @@ class Distortional(Space):
         \boldsymbol{F} = \overset{\circ}{\boldsymbol{F}} \hat{\boldsymbol{F}} =
             \hat{\boldsymbol{F}} \overset{\circ}{\boldsymbol{F}}
 
+    See [Flory1961]_ for this split and [SimoTaylorPister1985]_ for its application in the
+    finite element method.
+
     This class takes a Total-Lagrange material formulation and applies it only on the
     distortional space.
 
@@ -97,12 +100,15 @@ class Distortional(Space):
     ..  math::
 
         \mathbb{C}' = \frac{\partial^2 \hat{\psi}}{\partial \frac{1}{2}\boldsymbol{C}~
-            \frac{1}{2}\boldsymbol{C}}
+            \partial \frac{1}{2}\boldsymbol{C}}
 
     The evaluation of this second partial derivative leads to the elasticity tensor of
     the distortional space projection. The remaining determinant scaling terms of the
     projection tensor are included in the determinant-modified fourth-order elasticity
     tensor, denoted with an overset bar.
+
+    See [Holzapfel2000]_ for the Total-Lagrange formulation and [Miehe1994]_ for the
+    corresponding Eulerian formulation.
 
     ..  math::
 

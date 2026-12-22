@@ -1,6 +1,7 @@
 import numpy as np
 
 from .._derivatives import StretchesGradient, StretchesHessian
+from .._parameters import Parameter
 
 
 class Ogden:
@@ -10,9 +11,9 @@ class Ogden:
 
     Parameters
     ----------
-    mu : array_like
+    mu : float or array_like
         Shear moduli for each term in the Ogden model.
-    alpha : array_like
+    alpha : float or array_like
         Stretch exponents for each term in the Ogden model.
 
     Notes
@@ -47,12 +48,18 @@ class Ogden:
 
     """
 
-    def __init__(self, mu, alpha):
-        self.mu = mu
-        self.alpha = alpha
+    mu = Parameter()
+    alpha = Parameter()
 
+    def __init__(self, mu, alpha):
         # the material parameters
         self.kwargs = dict(mu=mu, alpha=alpha)
+
+    def _terms(self):
+        """Return an iterator for the material parameters of the terms. Scalars are
+        treated as one term, e.g. FElupe passes lists with one item as scalars."""
+
+        return zip(np.atleast_1d(self.mu), np.atleast_1d(self.alpha))
 
     def gradient(self, stretches, statevars):
         """The gradient as the partial derivative of the strain energy function w.r.t.
@@ -60,7 +67,7 @@ class Ogden:
 
         dWdλα = np.zeros_like(stretches)
 
-        for mu, alpha in zip(self.mu, self.alpha):
+        for mu, alpha in self._terms():
             dWdλα += 2 * mu / alpha * stretches ** (alpha - 1)
 
         return StretchesGradient(dWdλ=dWdλα, statevars=statevars)
@@ -71,7 +78,7 @@ class Ogden:
 
         d2Wdλαdλα = np.zeros_like(stretches)
 
-        for mu, alpha in zip(self.mu, self.alpha):
+        for mu, alpha in self._terms():
             d2Wdλαdλα += 2 * mu / alpha * (alpha - 1) * stretches ** (alpha - 2)
 
         return StretchesHessian(

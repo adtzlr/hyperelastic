@@ -166,3 +166,29 @@ def test_number_of_model_evaluations(space, framework):
 
     umat.hessian(x)
     assert (model.ngradient, model.nhessian) == (2, 1)
+
+
+def test_material_with_public_methods_only():
+    "Spaces also work with materials which only provide gradient() and hessian()."
+
+    class PublicOnly:
+        def __init__(self, material):
+            self.material = material
+            self.x = material.x
+
+        def gradient(self, C, statevars):
+            return self.material.gradient(C, statevars)
+
+        def hessian(self, C, statevars):
+            return self.material.hessian(C, statevars)
+
+    x = [deformation_gradients()[0], np.zeros(0)]
+
+    for space in spaces.values():
+        umat = space(frameworks["invariants"](models["invariants"]()))
+        umat_public = space(
+            PublicOnly(frameworks["invariants"](models["invariants"]()))
+        )
+
+        assert np.allclose(umat_public.gradient(x)[0], umat.gradient(x)[0])
+        assert np.allclose(umat_public.hessian(x)[0], umat.hessian(x)[0])

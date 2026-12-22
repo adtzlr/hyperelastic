@@ -1,5 +1,7 @@
 import numpy as np
 
+from .._derivatives import StretchesGradient, StretchesHessian
+
 
 class Ogden:
     r"""Ogden isotropic hyperelastic material formulation based on the principal
@@ -58,7 +60,7 @@ class Ogden:
         for mu, alpha in zip(self.mu, self.alpha):
             dWdλα += 2 * mu / alpha * stretches ** (alpha - 1)
 
-        return dWdλα, statevars
+        return StretchesGradient(dWdλ=dWdλα, statevars=statevars)
 
     def hessian(self, stretches, statevars):
         """The hessian as the second partial derivatives of the strain energy function
@@ -69,4 +71,6 @@ class Ogden:
         for mu, alpha in zip(self.mu, self.alpha):
             d2Wdλαdλα += 2 * mu / alpha * (alpha - 1) * stretches ** (alpha - 2)
 
-        return [*d2Wdλαdλα, None, None, None]
+        return StretchesHessian(
+            d2Wdλ1dλ1=d2Wdλαdλα[0], d2Wdλ2dλ2=d2Wdλαdλα[1], d2Wdλ3dλ3=d2Wdλαdλα[2]
+        )

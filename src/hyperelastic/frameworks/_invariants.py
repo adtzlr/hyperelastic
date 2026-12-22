@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..math import cdya, ddot, det, dya, eye, inv, trace
+from ..models._derivatives import _invariants_gradient, _invariants_hessian
 
 
 class Invariants:
@@ -199,9 +200,10 @@ class Invariants:
 
         k = self.kinematics(C, statevars)
 
-        dWdI1, dWdI2, dWdI3, statevars_new = self.material.gradient(
-            k.I1, k.I2, k.I3, statevars
+        g, statevars_new = _invariants_gradient(
+            self.material.gradient(k.I1, k.I2, k.I3, statevars), statevars
         )
+        dWdI1, dWdI2, dWdI3 = g.dWdI1, g.dWdI2, g.dWdI3
 
         ntrax = len(C.shape[1:])
         dWdC = np.zeros((6, *np.ones(ntrax, dtype=int)))
@@ -218,14 +220,11 @@ class Invariants:
         if not hessian:
             return dWdC, statevars_new, None
 
-        (
-            d2WdI1dI1,
-            d2WdI2dI2,
-            d2WdI3dI3,
-            d2WdI1dI2,
-            d2WdI2dI3,
-            d2WdI1dI3,
-        ) = self.material.hessian(k.I1, k.I2, k.I3, statevars)
+        h = _invariants_hessian(
+            self.material.hessian(k.I1, k.I2, k.I3, statevars), gradient=g
+        )
+        d2WdI1dI1, d2WdI2dI2, d2WdI3dI3 = h.d2WdI1dI1, h.d2WdI2dI2, h.d2WdI3dI3
+        d2WdI1dI2, d2WdI2dI3, d2WdI1dI3 = h.d2WdI1dI2, h.d2WdI2dI3, h.d2WdI1dI3
 
         dI1dC, dI2dC, dI3dC = k.dI1dC, k.dI2dC, k.dI3dC
         d2WdCdC = np.zeros((6, 6, *np.ones(ntrax, dtype=int)))

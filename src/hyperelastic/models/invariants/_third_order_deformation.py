@@ -1,4 +1,7 @@
+import numpy as np
+
 from .._derivatives import InvariantsGradient, InvariantsHessian
+from .._parameters import Parameter
 
 
 class ThirdOrderDeformation:
@@ -38,18 +41,20 @@ class ThirdOrderDeformation:
             \sum_{i \ge 1, j \ge 1} C_{ij}~i~(I_1 - 3)^{i-1}~j~(I_2 - 3)^{j-1}
 
 
+    The material parameters are stored in ``kwargs``. Each material parameter is a scalar
+    or an array which is broadcastable to the invariants, e.g. with one value per cell.
     """
+
+    C10 = Parameter()
+    C01 = Parameter()
+    C11 = Parameter()
+    C20 = Parameter()
+    C30 = Parameter()
 
     def __init__(self, C10=0, C01=0, C11=0, C20=0, C30=0, strain=False):
         """Initialize the Third Order Deformation material formulation with its
         parameters.
         """
-
-        self.C10 = C10
-        self.C01 = C01
-        self.C11 = C11
-        self.C20 = C20
-        self.C30 = C30
 
         # the material parameters
         self.kwargs = dict(C10=C10, C01=C01, C11=C11, C20=C20, C30=C30)
@@ -61,30 +66,26 @@ class ThirdOrderDeformation:
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the invariants."""
 
+        C10, C01, C11, C20, C30 = self.C10, self.C01, self.C11, self.C20, self.C30
+
         dWdI1 = None
         dWdI2 = None
 
-        if self.C10 != 0 or self.C11 != 0 or self.C20 != 0 or self.C30 != 0:
-            dWdI1 = 0
+        if np.any(C10) or np.any(C11) or np.any(C20) or np.any(C30):
+            dWdI1 = C10
 
-        if self.C01 != 0 or self.C11 != 0:
-            dWdI2 = 0
+        if np.any(C01) or np.any(C11):
+            dWdI2 = C01
 
-        if self.C10 != 0:
-            dWdI1 += self.C10
+        if np.any(C11):
+            dWdI1 = dWdI1 + C11 * (I2 - self.undeformed)
+            dWdI2 = dWdI2 + C11 * (I1 - self.undeformed)
 
-        if self.C01 != 0:
-            dWdI2 += self.C01
+        if np.any(C20):
+            dWdI1 = dWdI1 + C20 * 2 * (I1 - self.undeformed)
 
-        if self.C11 != 0:
-            dWdI1 += self.C11 * (I2 - self.undeformed)
-            dWdI2 += self.C11 * (I1 - self.undeformed)
-
-        if self.C20 != 0:
-            dWdI1 += self.C20 * 2 * (I1 - self.undeformed)
-
-        if self.C30 != 0:
-            dWdI1 += self.C30 * 3 * (I1 - self.undeformed) ** 2
+        if np.any(C30):
+            dWdI1 = dWdI1 + C30 * 3 * (I1 - self.undeformed) ** 2
 
         return InvariantsGradient(dWdI1=dWdI1, dWdI2=dWdI2, statevars=statevars)
 
@@ -92,13 +93,15 @@ class ThirdOrderDeformation:
         """The hessian as the second partial derivatives of the strain energy function
         w.r.t. the invariants."""
 
+        C11, C20, C30 = self.C11, self.C20, self.C30
+
         d2WdI1dI1 = None
         d2WdI1dI2 = None
 
-        if self.C20 != 0 or self.C30 != 0:
-            d2WdI1dI1 = self.C20 * 2 + self.C30 * 6 * (I1 - self.undeformed)
+        if np.any(C20) or np.any(C30):
+            d2WdI1dI1 = C20 * 2 + C30 * 6 * (I1 - self.undeformed)
 
-        if self.C11 != 0:
-            d2WdI1dI2 = self.C11
+        if np.any(C11):
+            d2WdI1dI2 = C11
 
         return InvariantsHessian(d2WdI1dI1=d2WdI1dI1, d2WdI1dI2=d2WdI1dI2)

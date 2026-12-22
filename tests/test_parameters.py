@@ -5,6 +5,7 @@ import copy
 import felupe as fem
 import numpy as np
 import pytest
+from felupe.constitution import constitutive_material
 
 import hyperelastic as hel
 
@@ -114,7 +115,7 @@ def test_optimize_felupe(composite, create, initial, expected):
     if composite:
         umat = umat & fem.Volumetric(bulk=50)
     else:
-        umat = fem.constitutive_material(type(umat))(umat.material)
+        umat = constitutive_material(type(umat))(umat.material)
 
     initial_kwargs = copy.deepcopy(umat.kwargs)
     umat_new, res = umat.optimize(incompressible=True, **data)

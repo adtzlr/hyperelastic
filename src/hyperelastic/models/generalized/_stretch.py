@@ -12,6 +12,8 @@ derivatives w.r.t. the stretch and the same quantities at the undeformed state f
 reference exponent :math:`k=2`, which are used to normalize the generalized invariants.
 """
 
+import numpy as np
+
 
 def strain(stretch, exponent):
     r"""Seth-Hill strain [Hill1968]_ as a function of the stretch, with its first and
@@ -25,12 +27,15 @@ def strain(stretch, exponent):
 
         E''(\lambda) &= (k - 1) \lambda^{k-2}
 
+    The limit :math:`k \rightarrow 0` is the logarithmic (Hencky) strain
+    :math:`E(\lambda) = \ln \lambda`.
+
     Parameters
     ----------
     stretch : ndarray
         The principal stretches.
     exponent : float
-        The strain exponent :math:`k \ne 0`.
+        The strain exponent :math:`k`. The logarithmic strain is used for zero.
 
     Returns
     -------
@@ -43,7 +48,7 @@ def strain(stretch, exponent):
     k = exponent
     λ = stretch
 
-    E = lambda λ, k: (λ**k - 1) / k
+    E = lambda λ, k: (λ**k - 1) / k if k != 0 else np.log(λ)
     dEdλ = lambda λ, k: λ ** (k - 1)
     d2Edλdλ = lambda λ, k: (k - 1) * λ ** (k - 2)
 
@@ -71,7 +76,10 @@ def deformation(stretch, exponent):
     stretch : ndarray
         The principal stretches.
     exponent : float
-        The exponent :math:`k \ne 0`.
+        The exponent :math:`k`. The deformation is constant for zero, but the normalized
+        invariants of the
+        :class:`GeneralizedInvariants <.frameworks.GeneralizedInvariants>` framework have
+        a finite limit.
 
     Returns
     -------

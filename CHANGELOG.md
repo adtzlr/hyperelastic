@@ -9,7 +9,7 @@ All notable changes to this project will be documented in this file. The format 
 - Add the compressible model `NeoHookeCompressible` for the deformation space ([#89](https://github.com/adtzlr/hyperelastic/pull/89)).
 
 ### Changed
-- Evaluate the volume ratio with its sign for `area=None`. Previously, the absolute value was used for inverted deformations ([#88](https://github.com/adtzlr/hyperelastic/pull/88)).
+- Return `nan` for the stress and elasticity tensors of inverted deformations, i.e. `det(F) <= 0`. Previously, finite values were returned and a solution with inverted elements was possible ([#92](https://github.com/adtzlr/hyperelastic/pull/92)).
 - Return a `DecoupledSpace` for `DistortionalSpace(...) & DilatationalSpace(...)` instead of a composite material of FElupe. FElupe is not required for this combination. The methods of FElupe, e.g. `plot()`, are only available if one of the spaces is decorated by `constitutive_material()`. Material parameters with equal names get a prefix, e.g. `distortional_C10` and `dilatational_C10` ([#87](https://github.com/adtzlr/hyperelastic/pull/87)).
 - Improve the performance of the dilatational space by a scalar evaluation of the frameworks ([#87](https://github.com/adtzlr/hyperelastic/pull/87)).
 

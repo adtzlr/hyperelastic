@@ -53,10 +53,6 @@ class NeoHookeCompressible:
         with the :func:`deformation <.models.generalized.deformation>`, this requires an
         exponent of two.
 
-    The framework is evaluated by the right Cauchy-Green deformation tensor. Hence,
-    inverted deformations with a negative determinant of the deformation gradient are not
-    detected.
-
     Examples
     --------
     >>> import hyperelastic as hel

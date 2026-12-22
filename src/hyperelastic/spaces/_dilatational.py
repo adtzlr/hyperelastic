@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..math import cdya, ddot, det, dya, eye, inv, trace
-from ._space import Space, _determinant, _initial, _material_derivatives
+from ._space import Space, _initial, _material_derivatives
 
 
 class Dilatational(Space):
@@ -89,8 +89,7 @@ class Dilatational(Space):
 
     Instead of a framework, a volumetric model :math:`U(J)` may be used directly, e.g.
     :class:`Linear <.models.volumetric.Linear>` or any other object with the
-    methods ``dUdJ(J)`` and ``d2UdJdJ(J)``. Then, the volume ratio
-    :math:`J = \det(\boldsymbol{F})` is evaluated with its sign.
+    methods ``dUdJ(J)`` and ``d2UdJdJ(J)``.
 
     The transformation of the stress and elasticity tensors for the variation and
     linearization of the virtual work of internal forces is given in the
@@ -161,7 +160,7 @@ def dilatational_derivatives(material, k, statevars, hessian=False):
         A volumetric model ``U(J)``, a framework or another Total-Lagrange material
         formulation.
     k : DilatationalKinematics or DecoupledKinematics
-        The kinematics. Only ``F``, ``C`` and its third invariant are used.
+        The kinematics. Only ``C`` and its third invariant are used.
     statevars : ndarray
         The state variables.
     hessian : bool, optional
@@ -175,9 +174,7 @@ def dilatational_derivatives(material, k, statevars, hessian=False):
     """
 
     if hasattr(material, "dUdJ"):
-        # the sign of the volume ratio is lost in the right Cauchy-Green deformation
-        # tensor
-        J = _determinant(k.F)
+        J = np.sqrt(k.I3)
         statevars_new = statevars
         JdU = J * material.dUdJ(J)
         J2d2U = J**2 * material.d2UdJdJ(J) if hessian else None

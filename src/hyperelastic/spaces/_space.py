@@ -43,6 +43,13 @@ class Space:
     must not depend on other cells.
 
     ..  note::
+        The stress and elasticity tensors are ``nan`` for inverted deformations, i.e. for
+        :math:`\det(\boldsymbol{F}) \le 0`. This stops a Newton-Raphson solver as soon as an
+        element is inverted. Otherwise, the solver may converge to a solution with
+        inverted elements, because the right Cauchy-Green deformation tensor does not
+        contain the sign of the determinant.
+
+    ..  note::
         All cells are evaluated at once if a material parameter in the ``kwargs`` of the
         model is an array with one value per cell. Set ``chunksize=None`` if a model
         contains other arrays with values per cell.
@@ -133,7 +140,20 @@ class Space:
         if _has_cells(list(self.kwargs.values()), ncells):
             chunksize = None
 
-        return evaluate_chunks(fun, x, chunksize=chunksize, parallel=self.parallel)
+        # Inverted deformations can't be detected by the right Cauchy-Green deformation
+        # tensor. The first axis is required for the evaluation in chunks.
+        def evaluate(x):
+            return [*fun(x), _determinant(x[0])[None]]
+
+        *results, J = evaluate_chunks(
+            evaluate, x, chunksize=chunksize, parallel=self.parallel
+        )
+        valid = J[0] > 0
+
+        if not np.all(valid):
+            results[0] = np.where(valid, results[0], np.nan).astype(results[0].dtype)
+
+        return results
 
     def _right_cauchy_green(self, F):
         "The right Cauchy-Green deformation tensor in reduced vector storage."

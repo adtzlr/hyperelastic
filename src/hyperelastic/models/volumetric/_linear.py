@@ -24,7 +24,8 @@ class Linear:
     -----
     This is the most simple volumetric model for nearly-incompressible materials. The
     function is convex, but the energy of a vanishing volume :math:`J \rightarrow 0` is
-    finite. It is also defined for inverted deformations :math:`J \le 0`.
+    finite. The function is also defined for inverted deformations
+    :math:`J \le 0`, but the results of all spaces are ``nan`` in this case.
 
     Examples
     --------

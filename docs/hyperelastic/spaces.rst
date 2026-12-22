@@ -6,6 +6,9 @@ Spaces
 .. image:: images/spaces.png
    :align: center
 
+..  note::
+    The stress and elasticity tensors of all spaces are ``nan`` for inverted deformations, i.e. for :math:`\det(\boldsymbol{F}) \le 0`. A Newton-Raphson solver stops as soon as an element is inverted, e.g. to continue with a smaller increment, instead of a possible convergence to a solution with inverted elements.
+
 
 Combine spaces
 --------------

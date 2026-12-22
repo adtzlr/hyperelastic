@@ -152,22 +152,13 @@ def test_felupe(model):
 
 
 def test_inverted():
-    "The sign of the volume ratio is considered."
-    F = np.diag([1.1, 0.9, -0.8]).reshape(3, 3, 1, 1)
-    J = 1.1 * 0.9 * -0.8
-
-    reference = fem.Volumetric(bulk=K).gradient([F, None])[0]
-    P = hel.DilatationalSpace(vol.Linear(bulk=K)).gradient([F, None])[0]
-    assert np.allclose(P, reference)
-
-    # Cauchy stress
-    umat = hel.DilatationalSpace(vol.Linear(bulk=K), area=None)
-    σ = umat.gradient([F, None])[0][..., 0, 0]
-    assert np.allclose(σ, K * (J - 1) * np.eye(3))
+    "The derivatives of the models for inverted deformations."
+    J = np.array([-0.8, 0.0])
+    assert np.allclose(vol.Linear(bulk=K).dUdJ(J), K * (J - 1))
 
     for U in [vol.SimoTaylor(bulk=K), vol.SethHill(bulk=K, exponent=2)]:
-        umat = hel.DecoupledSpace(neo_hooke(), U)
-        assert np.all(np.isnan(np.diag(umat.gradient([F, None])[0][..., 0, 0])))
+        for method in [U, U.dUdJ, U.d2UdJdJ]:
+            assert np.all(np.isnan(method(J)))
 
 
 def test_dtype_and_cells():

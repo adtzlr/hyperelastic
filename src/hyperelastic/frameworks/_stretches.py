@@ -256,6 +256,42 @@ class Stretches:
 
         return dWdC, statevars_new, d2WdCdC
 
+    def _stretches_kinematics(self, k):
+        "Extend the kinematics by quantities which only depend on the stretches."
+        return k
+
+    def _evaluate_dilatational(self, J, statevars, hessian=False):
+        """Evaluate the first and, optionally, the second derivative of the strain
+        energy function w.r.t. the volume ratio for a dilatational deformation, i.e. for
+        equal principal stretches ``λ = J^(1/3)``.
+
+        Returns
+        -------
+        tuple
+            The first derivative, the new state variables and the second derivative (None
+            if ``hessian=False``).
+        """
+
+        λ = np.cbrt(J)
+        k = self._stretches_kinematics(
+            StretchesKinematics(C=None, λ=np.stack([λ, λ, λ]), N=None, M=None)
+        )
+        dWdλ, statevars_new, d2Wdλdλ = self._stretch_derivatives(
+            k, statevars, hessian=hessian
+        )
+
+        dλdJ = λ / (3 * J)
+        dWdJ = np.sum(dWdλ, axis=0) * dλdJ
+
+        if not hessian:
+            return dWdJ, statevars_new, None
+
+        # the sum of all nine components
+        d2W = np.sum(d2Wdλdλ[:3], axis=0) + 2 * np.sum(d2Wdλdλ[3:], axis=0)
+
+        # d2λdJdJ = -2 dλdJ / (3 J)
+        return dWdJ, statevars_new, d2W * dλdJ**2 - 2 * dWdJ / (3 * J)
+
     def gradient(self, C, statevars):
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the right Cauchy-Green deformation tensor (one half of the second Piola

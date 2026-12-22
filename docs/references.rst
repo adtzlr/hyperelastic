@@ -27,6 +27,8 @@ References
 
 ..  [PuglisiFazioSaccomandi2026] G. Puglisi, V. Fazio and G. Saccomandi, "The α-Mooney-Rivlin model of hyperelasticity", Proceedings of the Royal Society A, vol. 482, no. 2347, 20260249, 2026. `doi:10.1098/rspa.2026.0249 <https://doi.org/10.1098/rspa.2026.0249>`__
 
+..  [SimoPister1984] J. C. Simo and K. S. Pister, "Remarks on rate constitutive equations for finite deformation problems: computational implications", Computer Methods in Applied Mechanics and Engineering, vol. 46, no. 2, pp. 201-215, 1984. `doi:10.1016/0045-7825(84)90062-8 <https://doi.org/10.1016/0045-7825(84)90062-8>`__
+
 ..  [SimoTaylor1991] J. C. Simo and R. L. Taylor, "Quasi-incompressible finite elasticity in principal stretches. Continuum basis and numerical algorithms", Computer Methods in Applied Mechanics and Engineering, vol. 85, no. 3, pp. 273-310, 1991. `doi:10.1016/0045-7825(91)90100-K <https://doi.org/10.1016/0045-7825(91)90100-K>`__
 
 ..  [SimoTaylorPister1985] J. C. Simo, R. L. Taylor and K. S. Pister, "Variational and projection methods for the volume constraint in finite deformation elasto-plasticity", Computer Methods in Applied Mechanics and Engineering, vol. 51, no. 1-3, pp. 177-208, 1985. `doi:10.1016/0045-7825(85)90033-7 <https://doi.org/10.1016/0045-7825(85)90033-7>`__

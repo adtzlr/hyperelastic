@@ -21,9 +21,17 @@ Available material formulations
 +=============================================================================+==============================================+================================================+
 | :class:`Third Order Deformation <.models.invariants.ThirdOrderDeformation>` | :class:`Invariants <.frameworks.Invariants>` | :math:`C_{10}, C_{01}, C_{11}, C_{20}, C_{30}` |
 +-----------------------------------------------------------------------------+----------------------------------------------+------------------------------------------------+
+| :class:`Compressible Neo-Hooke <.models.invariants.NeoHookeCompressible>`   | :class:`Invariants <.frameworks.Invariants>` | :math:`\mu, \lambda`                           |
++-----------------------------------------------------------------------------+----------------------------------------------+------------------------------------------------+
 | :class:`Torch Autograd Hyperelastic <.models.invariants.TorchModel>`        | :class:`Invariants <.frameworks.Invariants>` | :math:`\psi(I_1, I_2, I_3)`                    |
 +-----------------------------------------------------------------------------+----------------------------------------------+------------------------------------------------+
 | :class:`Ogden <.models.stretches.Ogden>`                                    | :class:`Stretches <.frameworks.Stretches>`   | :math:`\mu, \alpha`                            |
++-----------------------------------------------------------------------------+----------------------------------------------+------------------------------------------------+
+| :class:`Linear <.models.volumetric.Linear>`                                 | \- (volumetric model)                        | :math:`K`                                      |
++-----------------------------------------------------------------------------+----------------------------------------------+------------------------------------------------+
+| :class:`Seth-Hill <.models.volumetric.SethHill>`                            | \- (volumetric model)                        | :math:`K, k`                                   |
++-----------------------------------------------------------------------------+----------------------------------------------+------------------------------------------------+
+| :class:`Simo-Taylor <.models.volumetric.SimoTaylor>`                        | \- (volumetric model)                        | :math:`K`                                      |
 +-----------------------------------------------------------------------------+----------------------------------------------+------------------------------------------------+
 
 An instance of one of these models is then embedded into the corresponding :mod:`Framework <.frameworks>`, which is further applied onto a :mod:`Space <.spaces>`.
@@ -33,6 +41,21 @@ An instance of one of these models is then embedded into the corresponding :mod:
     model = hyperelastic.models.invariants.ThirdOrderDeformation(C10=0.5)
     framework = hyperelastic.InvariantsFramework(model)
     umat = hyperelastic.DistortionalSpace(framework)
+
+The distortional space has no resistance against a change of volume. A complete material formulation is either decoupled or coupled. For the decoupled formulation, combine the distortional with the :class:`dilatational space <.spaces.Dilatational>`, which takes a volumetric model or another framework.
+
+..  code-block:: python
+
+    volumetric = hyperelastic.models.volumetric.Linear(bulk=5000)
+    umat = umat & hyperelastic.DilatationalSpace(volumetric)
+
+A coupled formulation is applied on the :class:`deformation space <.spaces.Deformation>`.
+
+..  code-block:: python
+
+    model = hyperelastic.models.invariants.NeoHookeCompressible(mu=1.0, lmbda=2.0)
+    framework = hyperelastic.InvariantsFramework(model)
+    umat = hyperelastic.DeformationSpace(framework)
 
 
 .. note::
@@ -73,7 +96,7 @@ A minimal template for an invariant-based material formulation applied on the di
     umat = hyperelastic.DistortionalSpace(framework)
 
 ..  note::
-    The :class:`distortional space <.spaces.Distortional>` evaluates the model for the distortional part of the deformation, i.e. the third invariant is one and the derivatives w.r.t. the third invariant have no effect. It has no resistance against a change of volume, add a volumetric part to the material formulation, e.g. by ``umat & felupe.Volumetric(bulk=5000)``.
+    The :class:`distortional space <.spaces.Distortional>` evaluates the model for the distortional part of the deformation, i.e. the third invariant is one and the derivatives w.r.t. the third invariant have no effect.
 
 
 Principal stretch-based material formulations

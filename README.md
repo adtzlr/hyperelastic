@@ -46,7 +46,14 @@ framework = hel.InvariantsFramework(NeoHooke(mu=1.0))
 umat = hel.DistortionalSpace(framework)
 ```
 
-The distortional space has no resistance against a change of volume. In FElupe, add a volumetric part, either by a nearly-incompressible solid body or by a composite material `umat & fem.Volumetric(bulk=5000)`.
+The distortional space has no resistance against a change of volume. Combine it with a dilatational space for a complete material formulation.
+
+```python
+volumetric = hel.models.volumetric.Linear(bulk=5000)
+umat_vol = umat & hel.DilatationalSpace(volumetric)
+```
+
+For nearly-incompressible solid bodies in FElupe, use the distortional space as material and the volumetric model for the solid body.
 
 ```python
 import felupe as fem
@@ -55,7 +62,7 @@ mesh = fem.Cube(n=6)
 region = fem.RegionHexahedron(mesh)
 field = fem.FieldContainer([fem.Field(region, dim=3)])
 boundaries = fem.dof.uniaxial(field, clamped=True)
-solid = fem.SolidBodyNearlyIncompressible(umat, field, bulk=5000)
+solid = fem.SolidBodyNearlyIncompressible(umat, field, volumetric=volumetric)
 
 ramp = {boundaries["move"]: fem.math.linsteps([0, 1], num=5)}
 step = fem.Step(items=[solid], ramp=ramp, boundaries=boundaries)
@@ -74,9 +81,11 @@ ax = umat.plot(incompressible=True)
 # Frameworks and Models
 | Framework | Arguments of the strain energy function | Available models |
 |---|---|---|
-| [`InvariantsFramework`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/frameworks.html#hyperelastic.frameworks.Invariants) | invariants of the right Cauchy-Green deformation tensor | [`ThirdOrderDeformation`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.invariants.ThirdOrderDeformation) (incl. Neo-Hooke, Mooney-Rivlin and Yeoh), [`TorchModel`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.invariants.TorchModel) (automatic differentiation by PyTorch) |
+| [`InvariantsFramework`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/frameworks.html#hyperelastic.frameworks.Invariants) | invariants of the right Cauchy-Green deformation tensor | [`ThirdOrderDeformation`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.invariants.ThirdOrderDeformation) (incl. Neo-Hooke, Mooney-Rivlin and Yeoh), [`NeoHookeCompressible`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.invariants.NeoHookeCompressible), [`TorchModel`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.invariants.TorchModel) (automatic differentiation by PyTorch) |
 | [`StretchesFramework`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/frameworks.html#hyperelastic.frameworks.Stretches) | principal stretches | [`Ogden`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.stretches.Ogden) |
 | [`GeneralizedInvariantsFramework`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/frameworks.html#hyperelastic.frameworks.GeneralizedInvariants) | normalized invariants of a strain measure, e.g. of the Seth-Hill family | all invariant-based models |
+
+A function of the volume ratio is used in the dilatational space without a framework. Available volumetric models are [`Linear`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.volumetric.Linear), [`SethHill`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.volumetric.SethHill) and [`SimoTaylor`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.volumetric.SimoTaylor).
 
 The invariants of a generalized strain measure are normalized, i.e. the initial shear modulus does not depend on the exponent. This turns each invariant-based model into a family of models with one additional parameter.
 

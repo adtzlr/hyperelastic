@@ -5,120 +5,62 @@
 
 [![PyPI version shields.io](https://img.shields.io/pypi/v/hyperelastic.svg)](https://pypi.python.org/pypi/hyperelastic/) [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0) ![Made with love in Graz (Austria)](https://img.shields.io/badge/Made%20with%20%E2%9D%A4%EF%B8%8F%20in-Graz%20(Austria)-0c674a) [![codecov](https://codecov.io/gh/adtzlr/hyperelastic/branch/main/graph/badge.svg)](https://codecov.io/gh/adtzlr/hyperelastic) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.8106469.svg)](https://doi.org/10.5281/zenodo.8106469) [![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff) [![Documentation Status](https://readthedocs.org/projects/hyperelastic/badge/?version=latest)](https://hyperelastic.readthedocs.io/en/latest/?badge=latest) [![PDF Documentation](https://img.shields.io/badge/PDF%20Documentation-8A2BE2)](https://hyperelastic.readthedocs.io/_/downloads/en/latest/pdf/)
 
-This package provides the essential building blocks for constitutive hyperelastic material formulations. This includes material behaviour-independent spaces and frameworks as well as material behaviour-dependent model formulations.
+Hyperelastic splits an isotropic hyperelastic material formulation into three exchangeable parts: a **model** (the derivatives of the strain energy function), a **framework** (the invariants or principal stretches) and a **space** (the full, distortional or dilatational part of the deformation).
 
-**Spaces** ([`hyperelastic.spaces`](https://github.com/adtzlr/hyperelastic/tree/main/src/hyperelastic/spaces)) are full or partial deformations on which a given material formulation should be projected to, e.g. to the distortional (part of the deformation) space. Generalized *Total-Lagrange* **Frameworks** ([`hyperelastic.frameworks`](https://github.com/adtzlr/hyperelastic/tree/main/src/hyperelastic/frameworks)) for isotropic hyperelastic material formulations based on the invariants of the right Cauchy-Green deformation tensor and the principal stretches enable a clean coding of isotropic material formulations.
-
-The [`hyperelastic.math`](https://github.com/adtzlr/hyperelastic/tree/main/src/hyperelastic/math)-module provides helpers in reduced vector ([Voigt](https://en.wikipedia.org/wiki/Voigt_notation)) storage for symmetric three-dimensional second-order tensors along with a matrix storage for (at least minor) symmetric three-dimensional fourth-order tensors. Shear terms are not doubled for strain-like tensors, instead all math operations take care of the reduced vector storage.
-
-$$ \boldsymbol{C} = \begin{bmatrix} C_{11} & C_{22} & C_{33} & C_{12} & C_{23} & C_{13} \end{bmatrix}^T $$
+- Write a new material model with only a few lines of code, the framework and the space provide the stress and elasticity tensors.
+- Analytical derivatives are typically faster than automatic differentiation, e.g. the elasticity tensor of the Ogden model is evaluated about five times faster than by [tensortrax](https://github.com/adtzlr/tensortrax).
+- [NumPy](https://numpy.org/) is the only dependency. The materials are ready to use in [FElupe](https://felupe.readthedocs.io).
 
 # Installation
-Install Python, fire up 🔥 a terminal and run 🏃
+Install Python 3.11 or later, fire up 🔥 a terminal and run 🏃
 
 ```shell
 pip install hyperelastic
 ```
 
+The examples below also require `pip install felupe[plot]`.
+
 # Usage
-Material model formulations have to be created as classes with methods for the evaluation of the `gradient` (stress) and the `hessian` (elasticity) of the strain energy function. It depends on the framework which derivatives have to be defined, e.g. the derivatives w.r.t. the invariants of the right Cauchy-Green deformation tensor or w.r.t. the principal stretches. An instance of a **Framework** has to be *finalized* by the application on a **Space**.
-
-- [Deformation (Full) Space](https://github.com/adtzlr/hyperelastic/blob/main/src/hyperelastic/spaces/_deformation.py)
-- [Distortional Space](https://github.com/adtzlr/hyperelastic/blob/main/src/hyperelastic/spaces/_distortional.py)
-- [Dilatational Space](https://github.com/adtzlr/hyperelastic/blob/main/src/hyperelastic/spaces/_dilatational.py)
-
-> ⓘ **Note**
-> Define your own material model formulation with manual, automatic or symbolic differentiation with the help of your favourite package, e.g. [PyTorch](https://pytorch.org/), [JAX](https://jax.readthedocs.io/en/latest/), [Tensorflow](https://www.tensorflow.org/), [TensorTRAX](https://github.com/adtzlr/tensortrax), [SymPy](https://www.sympy.org/en/index.html), etc.
-
-First, let's import hyperelastic (and its math module).
+Define the non-zero derivatives of the strain energy function, here of the Neo-Hookean model `W = mu / 2 * (I1 - 3)`, and apply the framework on a space.
 
 ```python
+import numpy as np
 import hyperelastic as hel
-import hyperelastic.math as hm
-```
-
-## Invariant-based material formulations
-A minimal template for an invariant-based material formulation applied on the distortional space:
-
-Only the non-zero partial derivatives have to be provided (by keyword), all others default to `None`.
-
-```python
 from hyperelastic.models import InvariantsGradient, InvariantsHessian
 
 
-class MyInvariantsModel:
-    def gradient(self, I1, I2, I3, statevars):
-        """The gradient as the partial derivative of the strain energy function w.r.t.
-        the invariants of the right Cauchy-Green deformation tensor."""
+class NeoHooke:
+    def __init__(self, mu):
+        self.kwargs = {"mu": mu}
 
-        return InvariantsGradient(dWdI1=..., dWdI2=..., dWdI3=..., statevars=statevars)
+    def gradient(self, I1, I2, I3, statevars):
+        return InvariantsGradient(dWdI1=self.kwargs["mu"] / 2 * np.ones_like(I1))
 
     def hessian(self, I1, I2, I3, statevars):
-        """The hessian as the second partial derivatives of the strain energy function
-        w.r.t. the invariants of the right Cauchy-Green deformation tensor."""
-
-        return InvariantsHessian(
-            d2WdI1dI1=...,
-            d2WdI2dI2=...,
-            d2WdI3dI3=...,
-            d2WdI1dI2=...,
-            d2WdI2dI3=...,
-            d2WdI1dI3=...,
-        )
+        return InvariantsHessian()  # all second derivatives are zero
 
 
-model = MyInvariantsModel()
-framework = hel.InvariantsFramework(model)
+framework = hel.InvariantsFramework(NeoHooke(mu=1.0))
 umat = hel.DistortionalSpace(framework)
 ```
 
-### Available isotropic hyperelastic invariant-based material formulations
-The typical polynomial-based material formulations ([Neo-Hooke](https://en.wikipedia.org/wiki/Neo-Hookean_solid), [Mooney-Rivlin](https://en.wikipedia.org/wiki/Mooney%E2%80%93Rivlin_solid), [Yeoh](https://en.wikipedia.org/wiki/Yeoh_hyperelastic_model)) are all available as submodels of the third order deformation material formulation.
-
-- [Third-Order-Deformation (James-Green-Simpson)](https://onlinelibrary.wiley.com/doi/abs/10.1002/app.1975.070190723) ([code](https://github.com/adtzlr/hyperelastic/blob/main/src/hyperelastic/models/invariants/_third_order_deformation.py))
-
-![PyTorch](https://img.shields.io/badge/PyTorch-%23EE4C2C.svg?style=for-the-badge&logo=PyTorch&logoColor=white)
-
-- [TorchModel](https://pytorch.org/docs/stable/autograd.html) ([code](https://github.com/adtzlr/hyperelastic/blob/main/src/hyperelastic/models/invariants/_torch.py))
-
-## Principal stretch-based material formulations
-A minimal template for a principal stretch-based material formulation applied on the distortional space:
+The distortional space has no resistance against a change of volume. In FElupe, add a volumetric part, either by a nearly-incompressible solid body or by a composite material `umat & fem.Volumetric(bulk=5000)`.
 
 ```python
-from hyperelastic.models import StretchesGradient, StretchesHessian
+import felupe as fem
 
+mesh = fem.Cube(n=6)
+region = fem.RegionHexahedron(mesh)
+field = fem.FieldContainer([fem.Field(region, dim=3)])
+boundaries = fem.dof.uniaxial(field, clamped=True)
+solid = fem.SolidBodyNearlyIncompressible(umat, field, bulk=5000)
 
-class MyStretchesModel:
-    def gradient(self, λ, statevars):
-        """The gradient as the partial derivative of the strain energy function w.r.t.
-        the principal stretches."""
-
-        return StretchesGradient(dWdλ=[dWdλ1, dWdλ2, dWdλ3], statevars=statevars)
-
-    def hessian(self, λ, statevars):
-        """The hessian as the second partial derivatives of the strain energy function
-        w.r.t. the principal stretches."""
-
-        return StretchesHessian(
-            d2Wdλ1dλ1=...,
-            d2Wdλ2dλ2=...,
-            d2Wdλ3dλ3=...,
-            d2Wdλ1dλ2=...,
-            d2Wdλ2dλ3=...,
-            d2Wdλ1dλ3=...,
-        )
-
-
-model = MyStretchesModel()
-framework = hel.StretchesFramework(model)
-umat = hel.DistortionalSpace(framework)
+ramp = {boundaries["move"]: fem.math.linsteps([0, 1], num=5)}
+step = fem.Step(items=[solid], ramp=ramp, boundaries=boundaries)
+job = fem.Job(steps=[step]).evaluate()
 ```
 
-### Available isotropic hyperelastic stretch-based material formulations
-- [Ogden](https://en.wikipedia.org/wiki/Ogden_(hyperelastic_model)) ([code](https://github.com/adtzlr/hyperelastic/blob/main/src/hyperelastic/models/stretches/_ogden.py))
-
-## Plot and fit with FElupe
-The tools for constitutive materials of [FElupe](https://felupe.readthedocs.io) may be used to plot the material behaviour and to fit the material parameters, see [Getting Started](https://hyperelastic.readthedocs.io/en/latest/tutorial/getting_started.html).
+Plot the material behaviour and fit the material parameters with the tools of FElupe, see [Getting Started](https://hyperelastic.readthedocs.io/en/latest/tutorial/getting_started.html#plot-and-fit-with-felupe).
 
 ```python
 from felupe.constitution import constitutive_material
@@ -127,8 +69,27 @@ umat = constitutive_material(hel.DistortionalSpace)(framework)
 ax = umat.plot(incompressible=True)
 ```
 
+# Frameworks and Models
+| Framework | Arguments of the strain energy function | Available models |
+|---|---|---|
+| [`InvariantsFramework`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/frameworks.html#hyperelastic.frameworks.Invariants) | invariants of the right Cauchy-Green deformation tensor | [`ThirdOrderDeformation`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.invariants.ThirdOrderDeformation) (incl. Neo-Hooke, Mooney-Rivlin and Yeoh), [`TorchModel`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.invariants.TorchModel) (automatic differentiation by PyTorch) |
+| [`StretchesFramework`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/frameworks.html#hyperelastic.frameworks.Stretches) | principal stretches | [`Ogden`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/models.html#hyperelastic.models.stretches.Ogden) |
+| [`GeneralizedInvariantsFramework`](https://hyperelastic.readthedocs.io/en/latest/hyperelastic/frameworks.html#hyperelastic.frameworks.GeneralizedInvariants) | normalized invariants of a strain measure, e.g. of the Seth-Hill family | all invariant-based models |
+
+The invariants of a generalized strain measure are normalized, i.e. the initial shear modulus does not depend on the exponent. This turns each invariant-based model into a family of models with one additional parameter.
+
+```python
+model = hel.models.invariants.ThirdOrderDeformation(C10=0.4, C01=0.1)
+framework = hel.GeneralizedInvariantsFramework(
+    model, fun=hel.models.generalized.deformation, exponent=1.4
+)
+umat = hel.DistortionalSpace(framework)
+```
+
+The theory, the templates for user-defined models and the API are given in the [documentation](https://hyperelastic.readthedocs.io). All notable changes are listed in the [changelog](https://github.com/adtzlr/hyperelastic/blob/main/CHANGELOG.md). If you use this package in a publication, please [cite](https://doi.org/10.5281/zenodo.8106469) it.
+
 # License
-Hyperelastic - Constitutive hyperelastic material formulations for FElupe (C) 2024 Andreas Dutzler, Graz (Austria).
+Hyperelastic - Constitutive hyperelastic material formulations for FElupe (C) 2023-2026 Andreas Dutzler, Graz (Austria).
 
 This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
 

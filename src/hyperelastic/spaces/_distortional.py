@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..math import cdya, ddot, det, dya, eye, inv, transpose
+from ..math import cdya, ddot, det, dya, inv
 from ._space import Space
 
 
@@ -119,6 +119,24 @@ class Distortional(Space):
 
         \bar{\mathbb{C}} = I_3^{-2/3} \hat{\mathbb{C}}
 
+    The contractions with the projection tensors are not evaluated explicitly. Instead,
+    the projection is simplified to double-dot products with the right Cauchy-Green
+    deformation tensor and dyadic products. The major symmetry of the elasticity tensor
+    is not required.
+
+    ..  math::
+
+        \mathbb{P} : \bar{\mathbb{C}} : \mathbb{P}^T = \bar{\mathbb{C}}
+            - \frac{1}{3} \left(
+                \left( \bar{\mathbb{C}} : \boldsymbol{C} \right)
+                \otimes \boldsymbol{C}^{-1}
+                + \boldsymbol{C}^{-1} \otimes
+                \left( \boldsymbol{C} : \bar{\mathbb{C}} \right)
+            \right)
+            + \frac{1}{9} \left(
+                \boldsymbol{C} : \bar{\mathbb{C}} : \boldsymbol{C}
+            \right) \boldsymbol{C}^{-1} \otimes \boldsymbol{C}^{-1}
+
     For the variation and linearization of the virtual work of internal forces, the
     output quantities have to be transformed: The second Piola-Kirchhoff stress tensor
     is converted into the  deformation gradient work-conjugate first Piola-Kirchhoff
@@ -201,20 +219,25 @@ class Distortional(Space):
         )
         Sb, SbC, S = self._stress(k, dWudCu)
 
-        I = eye(k.C)
-        C4b = 4 * k.I3 ** (-2 / 3) * d2WudCudCu
+        C4 = 2 / 3 * SbC * cdya(k.invC, k.invC)
 
-        P4 = cdya(I, I) - dya(k.invC, k.C) / 3
-        I4 = cdya(k.invC, k.invC)
+        # The dyadic products are collected as A (x) invC + invC (x) B. The terms with
+        # invC (x) invC are included in A.
+        A = 2 / 9 * SbC * k.invC - 2 / 3 * Sb
+        B = -2 / 3 * Sb
 
-        SbinvC = dya(Sb, k.invC)
-        invCSb = transpose(SbinvC)
-        invCinvC = dya(k.invC, k.invC)
+        if np.any(d2WudCudCu):
+            C4b = 4 * k.I3 ** (-2 / 3) * d2WudCudCu
+            C4bC = ddot(C4b, k.C, mode=(4, 2))
+            CC4b = ddot(k.C, C4b, mode=(2, 4))
+            CC4bC = ddot(k.C, C4bC)
 
-        C4 = 2 / 3 * (SbC * I4 - SbinvC - invCSb + SbC / 3 * invCinvC)
+            C4 += C4b
+            A = A + CC4bC / 9 * k.invC - C4bC / 3
+            B = B - CC4b / 3
 
-        if np.any(C4b):
-            C4 += ddot(ddot(P4, C4b, mode=(4, 4)), transpose(P4), mode=(4, 4))
+        C4 += dya(A, k.invC)
+        C4 += dya(k.invC, B)
 
         return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3), C4=C4, invC=k.invC)]
 

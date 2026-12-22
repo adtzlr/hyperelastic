@@ -118,7 +118,7 @@ class Stretches:
         \right)
 
     simplify the second sum, because the contributions of a pair of eigenbases are
-    reduced to one dyadic product.
+    reduced to one dyadic product [ConnollyMackenzieGorash2019]_.
 
     ..  math::
 
@@ -126,7 +126,10 @@ class Stretches:
             + \boldsymbol{M}_\beta \odot \boldsymbol{M}_\alpha =
             2~\boldsymbol{G}_{\alpha\beta} \otimes \boldsymbol{G}_{\alpha\beta}
 
-    In case of repeated equal principal stretches, the rule of d'Hospital is applied.
+    This representation of the elasticity tensor in principal axes is based on
+    [ChadwickOgden1971]_, see also [SimoTaylor1991]_ and [Miehe1998]_ for the numerical
+    implementation. In case of repeated equal principal stretches, the rule of
+    d'Hospital is applied.
 
     ..  math::
 

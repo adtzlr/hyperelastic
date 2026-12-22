@@ -14,8 +14,8 @@ reference exponent :math:`k=2`, which are used to normalize the generalized inva
 
 
 def strain(stretch, exponent):
-    r"""Seth-Hill strain as a function of the stretch, with its first and second
-    derivatives.
+    r"""Seth-Hill strain [Hill1968]_ as a function of the stretch, with its first and
+    second derivatives.
 
     ..  math::
 

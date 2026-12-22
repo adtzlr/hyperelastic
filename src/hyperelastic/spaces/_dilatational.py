@@ -10,7 +10,7 @@ class Dilatational(Space):
     r"""The dilatational (part of the deformation) space is a partial deformation with a
     pure change of volume. It is the counterpart of the
     :class:`distortional space <.spaces.Distortional>` in the multiplicative split of the
-    deformation gradient.
+    deformation gradient [Flory1961]_.
 
     ..  math::
 

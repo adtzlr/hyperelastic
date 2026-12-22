@@ -6,9 +6,9 @@ from .._parameters import Parameter
 
 class ThirdOrderDeformation:
     r"""Third Order Deformation isotropic hyperelastic material formulation based on the
-    first and second invariant of the right Cauchy-Green deformation tensor. The strain
-    energy density per unit undeformed volume is given as a sum of multivariate
-    polynomials.
+    first and second invariant of the right Cauchy-Green deformation tensor
+    [JamesGreenSimpson1975]_. The strain energy density per unit undeformed volume is
+    given as a sum of multivariate polynomials.
 
     ..  math::
 

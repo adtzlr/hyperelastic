@@ -6,7 +6,7 @@ from .._parameters import Parameter
 
 class Ogden:
     r"""Ogden isotropic hyperelastic material formulation based on the principal
-    stretches. The strain energy density per unit undeformed volume is given as a sum of
+    stretches [Ogden1972]_. The strain energy density per unit undeformed volume is given as a sum of
     individual contributions from the principal stretches.
 
     Parameters

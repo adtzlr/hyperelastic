@@ -6,6 +6,7 @@ All notable changes to this project will be documented in this file. The format 
 ### Added
 - Add `DecoupledSpace(distortional, dilatational)`, which evaluates a distortional and a dilatational space at once ([#87](https://github.com/adtzlr/hyperelastic/pull/87)).
 - Add the volumetric models `Linear`, `SethHill` and `SimoTaylor` in `hyperelastic.models.volumetric`. They are directly used in the dilatational space, e.g. `DilatationalSpace(Linear(bulk=5000))`, and are also compatible with FElupe ([#88](https://github.com/adtzlr/hyperelastic/pull/88)).
+- Add the compressible model `NeoHookeCompressible` for the deformation space ([#89](https://github.com/adtzlr/hyperelastic/pull/89)).
 
 ### Changed
 - Evaluate the volume ratio with its sign for `area=None`. Previously, the absolute value was used for inverted deformations ([#88](https://github.com/adtzlr/hyperelastic/pull/88)).

@@ -94,3 +94,4 @@ version = {attr = "hyperelastic.__about__.__version__"}
 Homepage = "https://github.com/adtzlr/hyperelastic"
 Code = "https://github.com/adtzlr/hyperelastic"
 Issues = "https://github.com/adtzlr/hyperelastic/issues"
+Changelog = "https://github.com/adtzlr/hyperelastic/blob/main/CHANGELOG.md"

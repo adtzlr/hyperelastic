@@ -6,6 +6,6 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it using these metadata."
 title: "Hyperelastic: Constitutive hyperelastic material formulations for FElupe"
 type: software
-doi: 10.5281/zenodo.656860854
+doi: 10.5281/zenodo.8106469
 url: https://github.com/adtzlr/hyperelastic
 license: GPL-3.0

@@ -1,7 +1,7 @@
 import numpy as np
 
 from .._chunks import evaluate_chunks
-from ..math import astensor, asvoigt, cdya_ik, det, inv
+from ..math import astensor, asvoigt, cdya_ik, inv
 from ..models._parameters import Parameters
 
 
@@ -189,7 +189,7 @@ class Space:
             return S if C4 is None else C4
 
         if self.area is None and detF is None:
-            detF = np.sqrt(det(self._right_cauchy_green(F)))
+            detF = _determinant(F)
 
         if C4 is None:
             stress = astensor(S)
@@ -261,6 +261,21 @@ class Space:
         from felupe import CompositeMaterial
 
         return CompositeMaterial(self, other_material)
+
+
+def _determinant(F):
+    "The determinant of the deformation gradient, i.e. the volume ratio with its sign."
+    return (
+        F[0, 0] * (F[1, 1] * F[2, 2] - F[1, 2] * F[2, 1])
+        - F[0, 1] * (F[1, 0] * F[2, 2] - F[1, 2] * F[2, 0])
+        + F[0, 2] * (F[1, 0] * F[2, 1] - F[1, 1] * F[2, 0])
+    )
+
+
+def _initial(material):
+    """The initial variables of a material formulation. A volumetric model ``U(J)``
+    doesn't have state variables."""
+    return getattr(material, "x", [np.eye(3), np.zeros(0)])
 
 
 def _material_derivatives(material, C, statevars, hessian=False):

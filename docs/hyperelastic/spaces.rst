@@ -27,6 +27,20 @@ A distortional and a dilatational space are combined by ``&`` to a :class:`decou
     # is identical to
     umat = hyperelastic.DecoupledSpace(distortional=distortional, dilatational=dilatational)
 
+Instead of a framework, a volumetric model :math:`U(J)` may be used for the dilatational space.
+
+..  code-block:: python
+
+    U = hyperelastic.models.volumetric.Linear(bulk=5000.0)
+    umat = hyperelastic.DistortionalSpace(distortional) & hyperelastic.DilatationalSpace(U)
+
+The volumetric models are also compatible with FElupe. For nearly-incompressible solid bodies, use the volumetric model for the solid body and only the distortional space for the material.
+
+..  code-block:: python
+
+    umat = hyperelastic.DistortionalSpace(distortional)
+    solid = felupe.SolidBodyNearlyIncompressible(umat, field, volumetric=U)
+
 Any other combination, e.g. ``umat & felupe.Volumetric(bulk=5000)``, is a composite material of FElupe.
 
 ..  note::

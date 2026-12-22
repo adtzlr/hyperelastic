@@ -205,7 +205,7 @@ class Distortional(Space):
         dWudCu, statevars_new, _ = _material_derivatives(self.material, k.Cu, x[-1])
         S = distortional_stress(k, dWudCu)
 
-        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
+        return [self.piola(F=k.F, S=S), statevars_new]
 
     def _hessian(self, x):
         k = self.kinematics(x)
@@ -215,7 +215,7 @@ class Distortional(Space):
         S = distortional_stress(k, dWudCu)
         C4 = distortional_elasticity(k, dWudCu, d2WudCudCu)
 
-        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3), C4=C4, invC=k.invC)]
+        return [self.piola(F=k.F, S=S, C4=C4, invC=k.invC)]
 
 
 def _scaled_stress(k, dWudCu):

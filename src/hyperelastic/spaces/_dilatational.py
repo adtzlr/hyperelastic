@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..math import cdya, ddot, det, dya, eye, inv, trace
-from ._space import Space, _material_derivatives
+from ._space import Space, _determinant, _initial, _material_derivatives
 
 
 class Dilatational(Space):
@@ -87,6 +87,11 @@ class Dilatational(Space):
             \boldsymbol{C}^{-1} \otimes \boldsymbol{C}^{-1}
             - 2 J U' ~\boldsymbol{C}^{-1} \odot \boldsymbol{C}^{-1}
 
+    Instead of a framework, a volumetric model :math:`U(J)` may be used directly, e.g.
+    :class:`Linear <.models.volumetric.Linear>` or any other object with the
+    methods ``dUdJ(J)`` and ``d2UdJdJ(J)``. Then, the volume ratio
+    :math:`J = \det(\boldsymbol{F})` is evaluated with its sign.
+
     The transformation of the stress and elasticity tensors for the variation and
     linearization of the virtual work of internal forces is given in the
     :class:`deformation space <.spaces.Deformation>`.
@@ -98,7 +103,8 @@ class Dilatational(Space):
 
         # initial variables for calling
         # ``self.gradient(self.x)`` and ``self.hessian(self.x)``
-        self.x = [material.x[0], material.x[-1]]
+        x = _initial(material)
+        self.x = [x[0], x[-1]]
 
         super().__init__(parallel=parallel, finalize=finalize, force=force, area=area)
 
@@ -131,7 +137,7 @@ class Dilatational(Space):
 
         S = JdU * k.invC
 
-        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
+        return [self.piola(F=k.F, S=S), statevars_new]
 
     def _hessian(self, x):
         k = self.kinematics(x)
@@ -142,7 +148,7 @@ class Dilatational(Space):
         S = JdU * k.invC
         C4 = (JdU + J2d2U) * dya(k.invC, k.invC) - 2 * JdU * cdya(k.invC, k.invC)
 
-        return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3), C4=C4, invC=k.invC)]
+        return [self.piola(F=k.F, S=S, C4=C4, invC=k.invC)]
 
 
 def dilatational_derivatives(material, k, statevars, hessian=False):
@@ -152,9 +158,10 @@ def dilatational_derivatives(material, k, statevars, hessian=False):
     Parameters
     ----------
     material : object
-        A framework or another Total-Lagrange material formulation.
+        A volumetric model ``U(J)``, a framework or another Total-Lagrange material
+        formulation.
     k : DilatationalKinematics or DecoupledKinematics
-        The kinematics. Only ``C`` and its third invariant are used.
+        The kinematics. Only ``F``, ``C`` and its third invariant are used.
     statevars : ndarray
         The state variables.
     hessian : bool, optional
@@ -167,7 +174,15 @@ def dilatational_derivatives(material, k, statevars, hessian=False):
         derivative multiplied by ``J**2`` (None if ``hessian=False``).
     """
 
-    if hasattr(material, "_evaluate_dilatational"):
+    if hasattr(material, "dUdJ"):
+        # the sign of the volume ratio is lost in the right Cauchy-Green deformation
+        # tensor
+        J = _determinant(k.F)
+        statevars_new = statevars
+        JdU = J * material.dUdJ(J)
+        J2d2U = J**2 * material.d2UdJdJ(J) if hessian else None
+
+    elif hasattr(material, "_evaluate_dilatational"):
         J = np.sqrt(k.I3)
         dUdJ, statevars_new, d2UdJdJ = material._evaluate_dilatational(
             J, statevars, hessian=hessian

@@ -244,3 +244,35 @@ def test_plot_felupe():
 
     assert len(ax.lines) >= 3
     assert umat.is_stable(deformation_gradient()).shape == (2, 3)
+
+
+class NeoHooke:
+    "A user-defined model without explicitly created ``kwargs``."
+
+    mu = hel.models.Parameter()
+
+    def __init__(self, mu):
+        self.mu = mu
+
+    def gradient(self, I1, I2, I3, statevars):
+        return hel.models.InvariantsGradient(dWdI1=self.mu / 2 * np.ones_like(I1))
+
+    def hessian(self, I1, I2, I3, statevars):
+        return hel.models.InvariantsHessian()
+
+
+def test_user_defined_model():
+    model, other = NeoHooke(mu=1.0), NeoHooke(mu=2.0)
+
+    # the kwargs are not shared between the instances
+    assert model.kwargs == {"mu": 1.0}
+    assert other.kwargs == {"mu": 2.0}
+
+    DistortionalSpace = constitutive_material(hel.DistortionalSpace)
+    umat = DistortionalSpace(hel.InvariantsFramework(model))
+
+    λ = np.linspace(1, 2, 11)
+    ux = np.array([λ, 0.6 * (λ - 1 / λ**2)])
+    umat_new = umat.optimize(ux=ux, incompressible=True)[0]
+
+    assert np.isclose(umat_new.kwargs["mu"], 0.6)

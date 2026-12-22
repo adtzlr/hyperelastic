@@ -219,9 +219,12 @@ class Distortional(Space):
         )
         Sb, SbC, S = self._stress(k, dWudCu)
 
-        # the terms of the projection are collected as dyadic products
         C4 = 2 / 3 * SbC * cdya(k.invC, k.invC)
-        A = B = SbC / 9 * k.invC - 2 / 3 * Sb
+
+        # The dyadic products are collected as A (x) invC + invC (x) B. The terms with
+        # invC (x) invC are included in A.
+        A = 2 / 9 * SbC * k.invC - 2 / 3 * Sb
+        B = -2 / 3 * Sb
 
         if np.any(d2WudCudCu):
             C4b = 4 * k.I3 ** (-2 / 3) * d2WudCudCu
@@ -230,8 +233,8 @@ class Distortional(Space):
             CC4bC = ddot(k.C, C4bC)
 
             C4 += C4b
-            A = A + CC4bC / 18 * k.invC - C4bC / 3
-            B = B + CC4bC / 18 * k.invC - CC4b / 3
+            A = A + CC4bC / 9 * k.invC - C4bC / 3
+            B = B - CC4b / 3
 
         C4 += dya(A, k.invC)
         C4 += dya(k.invC, B)

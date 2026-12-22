@@ -3,6 +3,13 @@ All notable changes to this project will be documented in this file. The format 
 
 ## [Unreleased]
 
+### Added
+- Add `DecoupledSpace(distortional, dilatational)`, which evaluates a distortional and a dilatational space at once ([#87](https://github.com/adtzlr/hyperelastic/pull/87)).
+
+### Changed
+- Return a `DecoupledSpace` for `DistortionalSpace(...) & DilatationalSpace(...)` instead of a composite material of FElupe. FElupe is not required for this combination. The methods of FElupe, e.g. `plot()`, are only available if one of the spaces is decorated by `constitutive_material()`. Material parameters with equal names get a prefix, e.g. `distortional_C10` and `dilatational_C10` ([#87](https://github.com/adtzlr/hyperelastic/pull/87)).
+- Improve the performance of the dilatational space by a scalar evaluation of the frameworks ([#87](https://github.com/adtzlr/hyperelastic/pull/87)).
+
 ## [0.12.0] - 2026-12-22
 
 ### Added

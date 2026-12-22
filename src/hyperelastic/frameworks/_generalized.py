@@ -206,9 +206,42 @@ class GeneralizedInvariants(Stretches):
     Note that
     :math:`\frac{\partial^2 E_\alpha}{\partial \lambda_\alpha~\partial \lambda_\beta} = E''_\alpha \delta_{\alpha\beta}`,
     as :math:`E_\alpha` depends on :math:`\lambda_\alpha` only.
+
+    Parameters
+    ----------
+    material : object
+        An invariant-based model, e.g. :class:`ThirdOrderDeformation
+        <.models.invariants.ThirdOrderDeformation>`.
+    fun : callable
+        The strain-stretch relation, e.g. :func:`strain <.models.generalized.strain>` or
+        :func:`deformation <.models.generalized.deformation>`.
+    nstatevars : int, optional
+        The number of state variables (default is 0).
+    include_kwargs : bool, optional
+        Include the keyword-arguments of the strain-stretch relation, e.g. the exponent,
+        in the ``kwargs`` of the space. Then, they are considered as material parameters
+        and are fitted by ``optimize()`` of FElupe. If False, they are constant (default
+        is False).
+    **kwargs : dict
+        The keyword-arguments of the strain-stretch relation, e.g. the exponent.
+
+    Examples
+    --------
+    >>> import hyperelastic as hel
+
+    >>> model = hel.models.invariants.ThirdOrderDeformation(C10=0.5)
+    >>> framework = hel.GeneralizedInvariantsFramework(
+    ...     model,
+    ...     fun=hel.models.generalized.deformation,
+    ...     exponent=1.4,
+    ...     include_kwargs=True,
+    ... )
+    >>> umat = hel.DistortionalSpace(framework)
+    >>> umat.kwargs["exponent"]
+    1.4
     """
 
-    def __init__(self, material, fun, nstatevars=0, **kwargs):
+    def __init__(self, material, fun, nstatevars=0, include_kwargs=False, **kwargs):
         """Initialize the generalized invariant-based isotropic hyperelastic material
         formulation."""
 
@@ -216,22 +249,25 @@ class GeneralizedInvariants(Stretches):
 
         self.strain = fun
         self.kwargs = kwargs
+        self.include_kwargs = include_kwargs
+
+        # raise errors of invalid keyword-arguments on creation
+        self._normalization()
+
+    def _normalization(self):
+        """Return the coefficients of normalization and the strain at the undeformed
+        state. They are always evaluated for the current keyword-arguments, which may be
+        changed, e.g. by an optimization."""
 
         E, dEdλ, d2Edλdλ, E0, dEdλ0, d2Edλdλ0 = self.strain(1, **self.kwargs)
 
-        # normalize invariants
         c1_upper = 3 / 2 * (d2Edλdλ0 + dEdλ0)
         c1_lower = 3 / 2 * (d2Edλdλ + dEdλ)
 
         c2_upper = 3 * (d2Edλdλ0 + dEdλ0) * E0 - 3 / 2 * dEdλ0**2
         c2_lower = 3 * (d2Edλdλ + dEdλ) * E - 3 / 2 * dEdλ**2
 
-        self.c1 = c1_upper / c1_lower
-        self.c2 = c2_upper / c2_lower
-
-        self.I10 = 3 * E
-        self.I20 = 3 * E**2
-        self.I30 = E**3
+        return c1_upper / c1_lower, c2_upper / c2_lower, E
 
     def kinematics(self, C, statevars):
         """The kinematics of the generalized-invariants framework.
@@ -255,6 +291,7 @@ class GeneralizedInvariants(Stretches):
         k = super().kinematics(C, statevars)
 
         E, dEdλ, d2Edλdλ = self.strain(k.λ, **self.kwargs)[:3]
+        c1, c2, Eu = self._normalization()
 
         # strain invariants
         J1 = E[0] + E[1] + E[2]
@@ -272,11 +309,11 @@ class GeneralizedInvariants(Stretches):
             E=E,
             dEdλ=dEdλ,
             d2Edλdλ=d2Edλdλ,
-            I1=self.c1 * J1 - self.I10 * (self.c1 - 1),
-            I2=self.c2 * J2 - self.I20 * (self.c2 - 1),
+            I1=c1 * J1 - 3 * Eu * (c1 - 1),
+            I2=c2 * J2 - 3 * Eu**2 * (c2 - 1),
             I3=J3,
-            dI1dE=self.c1 * np.ones_like(E),
-            dI2dE=self.c2 * (Eβ + Eγ),
+            dI1dE=c1 * np.ones_like(E),
+            dI2dE=c2 * (Eβ + Eγ),
             dI3dE=Eβ * Eγ,
         )
 
@@ -345,7 +382,7 @@ class GeneralizedInvariants(Stretches):
         # the second partial derivatives of the first invariant are zero
 
         if dWdI2 is not None:
-            d2I2dEαdEβ = self.c2
+            d2I2dEαdEβ = self._normalization()[1]
             d2WdEαdEβ[3:] += dWdI2 * d2I2dEαdEβ
 
         if dWdI3 is not None:

@@ -29,6 +29,17 @@ def deformation_gradient(ncells=3):
     return [F, np.zeros((0, 2, ncells))]
 
 
+def force(umat, λ1, λ2, λ3):
+    """The force per undeformed area of an incompressible deformation. The third
+    direction is traction-free."""
+
+    F = np.zeros((3, 3, 1, len(λ1)))
+    F[0, 0], F[1, 1], F[2, 2] = λ1, λ2, λ3
+    P = umat.gradient([F, None])[0]
+
+    return (P[0, 0] - P[2, 2] * λ3 / λ1).ravel()
+
+
 def test_attributes():
     model = hel.models.invariants.ThirdOrderDeformation(**TOD)
     assert model.kwargs == TOD
@@ -105,10 +116,10 @@ def test_optimize_felupe(composite, create, initial, expected):
     λ = np.linspace(0.6, 2.5, 30)
     reference = create(**expected)
 
-    data = {}
-    for key, loadcase in dict(ux=hel.lab.Uniaxial(), bx=hel.lab.Biaxial()).items():
-        F = loadcase.defgrad(λ)
-        data[key] = [λ, loadcase.stress(F, reference.gradient([F, None])[0])]
+    data = dict(
+        ux=[λ, force(reference, λ, 1 / np.sqrt(λ), 1 / np.sqrt(λ))],
+        bx=[λ, force(reference, λ, λ, 1 / λ**2)],
+    )
 
     umat = create(**initial)
 
@@ -128,3 +139,108 @@ def test_optimize_felupe(composite, create, initial, expected):
     x = deformation_gradient()
     P = create(**parameters).gradient(x)[0]
     assert np.allclose(P, reference.gradient(x)[0], rtol=1e-3, atol=1e-3)
+
+
+def generalized(exponent, include_kwargs=False, fun="deformation", **kwargs):
+    model = hel.models.invariants.ThirdOrderDeformation(
+        **kwargs, strain=fun == "strain"
+    )
+    framework = hel.GeneralizedInvariantsFramework(
+        model,
+        fun=getattr(hel.models.generalized, fun),
+        exponent=exponent,
+        include_kwargs=include_kwargs,
+    )
+    return hel.DistortionalSpace(framework)
+
+
+@pytest.mark.parametrize("fun", ["strain", "deformation"])
+def test_exponent_kwargs(fun):
+    "The exponent is optionally included in the ``kwargs`` of the space."
+
+    x = deformation_gradient()
+
+    umat = generalized(1.4, fun=fun, **TOD)
+    assert umat.kwargs == TOD
+
+    umat = generalized(1.4, fun=fun, include_kwargs=True, **TOD)
+    assert umat.kwargs == {**TOD, "exponent": 1.4}
+    assert len(umat.kwargs) == 6
+    assert list(umat.kwargs) == [*TOD, "exponent"]
+
+    # the changed values are considered by the model and the framework
+    umat.kwargs.update(C10=0.7, exponent=2.5)
+    expected = generalized(2.5, fun=fun, **{**TOD, "C10": 0.7})
+
+    assert umat.material.kwargs == {"exponent": 2.5}
+    assert umat.material.material.kwargs == {**TOD, "C10": 0.7}
+    assert np.allclose(umat.gradient(x)[0], expected.gradient(x)[0])
+    assert np.allclose(umat.hessian(x)[0], expected.hessian(x)[0])
+
+    # a copy has its own parameters
+    other = copy.deepcopy(umat)
+    other.kwargs["exponent"] = 1.0
+    assert other.material.kwargs == {"exponent": 1.0}
+    assert umat.kwargs["exponent"] == 2.5
+
+    with pytest.raises(KeyError):
+        umat.kwargs["k"] = 1.0
+
+    with pytest.raises(TypeError):
+        del umat.kwargs["exponent"]
+
+
+def test_exponent_not_unique():
+    "A parameter of the model must not have the same name."
+
+    model = hel.models.invariants.ThirdOrderDeformation(C10=0.5)
+    model.kwargs["exponent"] = 1.0
+    framework = hel.GeneralizedInvariantsFramework(
+        model, fun=hel.models.generalized.strain, exponent=1.4, include_kwargs=True
+    )
+
+    with pytest.raises(ValueError, match="exponent"):
+        hel.DistortionalSpace(framework)
+
+
+@pytest.mark.parametrize("composite", [False, True])
+@pytest.mark.parametrize("include_kwargs", [False, True])
+def test_optimize_exponent(include_kwargs, composite):
+    "The exponent is only fitted by FElupe if it is included in the ``kwargs``."
+
+    λ = np.linspace(0.6, 2.5, 30)
+    reference = generalized(1.4, C10=0.3)
+    data = dict(
+        ux=[λ, force(reference, λ, 1 / np.sqrt(λ), 1 / np.sqrt(λ))],
+        bx=[λ, force(reference, λ, λ, 1 / λ**2)],
+    )
+
+    umat = generalized(2.0, C10=0.5, include_kwargs=include_kwargs)
+    if composite:
+        umat = umat & fem.Volumetric(bulk=50)
+        space = umat.materials[0]
+    else:
+        umat = space = constitutive_material(hel.DistortionalSpace)(umat.material)
+
+    umat_new, res = umat.optimize(incompressible=True, **data)
+
+    # the initial material is unchanged
+    assert space.material.kwargs == {"exponent": 2.0}
+
+    if include_kwargs:
+        assert res.cost < 1e-8
+        assert np.isclose(umat_new.kwargs["exponent"], 1.4, rtol=1e-3)
+        assert np.isclose(umat_new.kwargs["C10"], 0.3, rtol=1e-3)
+    else:
+        assert res.cost > 1e-3
+        assert "exponent" not in umat_new.kwargs
+
+
+def test_plot_felupe():
+    "The decorated spaces provide the tools of FElupe."
+
+    umat = constitutive_material(hel.DistortionalSpace)(ogden(**OGDEN).material)
+    ax = umat.plot(incompressible=True)
+
+    assert len(ax.lines) >= 3
+    assert umat.is_stable(deformation_gradient()).shape == (2, 3)

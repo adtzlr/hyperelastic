@@ -2,6 +2,7 @@ import numpy as np
 
 from .._chunks import evaluate_chunks
 from ..math import astensor, asvoigt, cdya_ik, det, inv
+from ..models._parameters import Parameters
 
 
 class Space:
@@ -274,12 +275,20 @@ class Space:
 
 def _parameters(material):
     """Return the material parameters of the (innermost) model of a material, i.e. the
-    ``kwargs`` of the model wrapped by a framework (empty if not available)."""
+    ``kwargs`` of the model wrapped by a framework (empty if not available). The
+    ``kwargs`` of a framework are added if its attribute ``include_kwargs`` is True."""
+
+    included = []
 
     while hasattr(material, "material"):
+        if getattr(material, "include_kwargs", False):
+            included.append(material.kwargs)
+
         material = material.material
 
-    return getattr(material, "kwargs", {})
+    kwargs = getattr(material, "kwargs", {})
+
+    return Parameters(kwargs, *included) if included else kwargs
 
 
 def _has_cells(value, ncells):

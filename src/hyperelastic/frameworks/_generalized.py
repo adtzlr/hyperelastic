@@ -208,11 +208,11 @@ class GeneralizedInvariants(Stretches):
     as :math:`E_\alpha` depends on :math:`\lambda_\alpha` only.
     """
 
-    def __init__(self, material, fun, nstatevars=0, parallel=False, **kwargs):
+    def __init__(self, material, fun, nstatevars=0, **kwargs):
         """Initialize the generalized invariant-based isotropic hyperelastic material
         formulation."""
 
-        super().__init__(material=material, nstatevars=nstatevars, parallel=parallel)
+        super().__init__(material=material, nstatevars=nstatevars)
 
         self.strain = fun
         self.kwargs = kwargs

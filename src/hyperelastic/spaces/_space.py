@@ -1,5 +1,6 @@
 import numpy as np
 
+from .._chunks import evaluate_chunks
 from ..math import astensor, asvoigt, cdya_ik, det, eye, inv
 
 
@@ -11,7 +12,9 @@ class Space:
     Parameters
     ----------
     parallel : bool, optional
-        Use a threaded version of ``numpy.einsum`` by ``einsumt`` (default is False).
+        Evaluate the chunks of cells by threads (default is False). This requires more
+        than one chunk, i.e. there is no effect for small models. The gradient and the
+        hessian of the material model must be thread-safe.
     finalize : bool, optional
         Finalize the stress or elasticity tensor (default is True). If true, the stress
         or elasticity tensor are converted to full tensor storage and are transformed
@@ -24,7 +27,41 @@ class Space:
     area : int or None, optional
         The configuration of the differential area vector. 0 invokes the undeformed
         configuration, None the deformed configuration (default is None).
+
+    Attributes
+    ----------
+    chunksize : int or None
+        The approximate number of points, i.e. quadrature points times cells, which are
+        evaluated at once (default is 8192). The intermediate arrays of such a chunk of
+        cells fit into the CPU caches. This is faster and requires less memory for large
+        models. If None, all cells are evaluated at once.
+
+    Notes
+    -----
+    The last axis of the deformation gradient refers to the cells. The results of a cell
+    must not depend on other cells.
+
+    ..  note::
+        All cells are evaluated at once if a material parameter in the ``kwargs`` of the
+        model is an array with one value per cell. Set ``chunksize=None`` if a model
+        contains other arrays with values per cell.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import hyperelastic as hel
+
+    >>> model = hel.models.invariants.ThirdOrderDeformation(C10=0.5)
+    >>> umat = hel.DistortionalSpace(hel.InvariantsFramework(model), parallel=True)
+    >>> umat.chunksize = 4096
+
+    >>> F = np.eye(3).reshape(3, 3, 1, 1) + np.random.rand(3, 3, 8, 2000) / 10
+    >>> P, statevars_new = umat.gradient([F, None])
+    >>> P.shape
+    (3, 3, 8, 2000)
     """
+
+    chunksize = 8192
 
     def __init__(self, parallel=False, finalize=True, force=None, area=0):
         self.parallel = parallel
@@ -40,16 +77,66 @@ class Space:
         # materials of FElupe)
         self.kwargs = _parameters(getattr(self, "material", None))
 
-        if self.parallel:
-            from einsumt import einsumt
+    def gradient(self, x):
+        """The gradient as the partial derivative of the strain energy function w.r.t.
+        the deformation gradient.
 
-            self.einsum = einsumt
-        else:
-            self.einsum = np.einsum
+        Parameters
+        ----------
+        x : list of ndarray
+            The list with the deformation gradient and the state variables.
+
+        Returns
+        -------
+        list of ndarray
+            The list with the first Piola-Kirchhoff stress tensor (or another stress
+            tensor, depending on ``finalize``, ``force`` and ``area``) and the updated
+            state variables.
+        """
+
+        return self._evaluate_chunks(self._gradient, x)
+
+    def hessian(self, x):
+        """The hessian as the second partial derivative of the strain energy function
+        w.r.t. the deformation gradient.
+
+        Parameters
+        ----------
+        x : list of ndarray
+            The list with the deformation gradient and the state variables.
+
+        Returns
+        -------
+        list of ndarray
+            The list with the fourth-order elasticity tensor, which is associated to the
+            stress tensor of the gradient.
+        """
+
+        return self._evaluate_chunks(self._hessian, x)
+
+    def _gradient(self, x):
+        "Evaluate the gradient of a chunk of cells."
+        raise NotImplementedError("A space must implement `_gradient(x)`.")
+
+    def _hessian(self, x):
+        "Evaluate the hessian of a chunk of cells."
+        raise NotImplementedError("A space must implement `_hessian(x)`.")
+
+    def _evaluate_chunks(self, fun, x):
+        "Evaluate a function in chunks of cells."
+
+        chunksize = self.chunksize
+
+        # material parameters with one value per cell can't be split into chunks
+        ncells = x[0].shape[-1]
+        if _has_cells(list(self.kwargs.values()), ncells):
+            chunksize = None
+
+        return evaluate_chunks(fun, x, chunksize=chunksize, parallel=self.parallel)
 
     def _right_cauchy_green(self, F):
         "The right Cauchy-Green deformation tensor in reduced vector storage."
-        return asvoigt(self.einsum("kI...,kJ...->IJ...", F, F))
+        return asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
 
     def _material_derivatives(self, C, statevars, hessian=False):
         """Evaluate the gradient (and the hessian) of the material w.r.t. the given
@@ -93,17 +180,17 @@ class Space:
                         # broadcast stress and make a writable contiguous copy
                         stress = np.broadcast_to(stress, new_shape).copy()
 
-                    stress = self.einsum("iI...,IJ...->iJ...", F, stress, out=stress)
+                    stress = np.einsum("iI...,IJ...->iJ...", F, stress, out=stress)
 
                 # area --> deformed configuration
                 if self.area is None:
                     if detF is None:
-                        C = asvoigt(self.einsum("kI...,kJ...->IJ...", F, F))
+                        C = asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
                         I3 = det(C)
                         detF = np.sqrt(I3)
 
                     stress = (
-                        self.einsum("jJ...,iJ...->ij...", F, stress, out=stress) / detF
+                        np.einsum("jJ...,iJ...->ij...", F, stress, out=stress) / detF
                     )
 
             return stress
@@ -125,7 +212,7 @@ class Space:
                         # broadcast elasticity and make a writable contiguous copy
                         elasticity = np.broadcast_to(elasticity, new_shape).copy()
 
-                    elasticity = self.einsum(
+                    elasticity = np.einsum(
                         "iI...,kK...,IJKL...->iJkL...", F, F, elasticity, out=elasticity
                     )
                     # initial stress contribution
@@ -135,7 +222,7 @@ class Space:
                 else:
                     # inverse of right Cauchy-Green deformation tensor
                     if invC is None:
-                        C = asvoigt(self.einsum("kI...,kJ...->IJ...", F, F))
+                        C = asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
                         I3 = det(C)
                         invC = inv(C, determinant=I3)
 
@@ -148,13 +235,13 @@ class Space:
                     if detF is None:
                         # determinant of right Cauchy-Green deformation tensor
                         if I3 is None:
-                            C = asvoigt(self.einsum("kI...,kJ...->IJ...", F, F))
+                            C = asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
                             I3 = det(C)
 
                         detF = np.sqrt(I3)
 
                     elasticity = (
-                        self.einsum(
+                        np.einsum(
                             "jJ...,lL...,iJkL...->ijkl...",
                             F,
                             F,
@@ -196,3 +283,13 @@ def _parameters(material):
         material = material.material
 
     return getattr(material, "kwargs", {})
+
+
+def _has_cells(value, ncells):
+    """Check if the last axis of an array (or of any array of a nested list) has the
+    length of the cells."""
+
+    if isinstance(value, (list, tuple)):
+        return any(_has_cells(item, ncells) for item in value)
+
+    return tuple(getattr(value, "shape", ()))[-1:] == (ncells,)

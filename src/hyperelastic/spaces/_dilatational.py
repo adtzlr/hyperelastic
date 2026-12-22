@@ -49,14 +49,14 @@ class Dilatational(Space):
 
         return Sb, tr_Sb, S
 
-    def gradient(self, x):
+    def _gradient(self, x):
         k = self.kinematics(x)
         dWodCo, statevars_new, _ = self._material_derivatives(k.Co, x[-1])
         Sb, tr_Sb, S = self._stress(k, dWodCo)
 
         return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
 
-    def hessian(self, x):
+    def _hessian(self, x):
         k = self.kinematics(x)
         dWodCo, statevars_new, d2WodCodCo = self._material_derivatives(
             k.Co, x[-1], hessian=True

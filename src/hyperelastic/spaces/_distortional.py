@@ -187,20 +187,14 @@ class Distortional(Space):
 
         return Sb, SbC, S
 
-    def gradient(self, x):
-        """The gradient as the partial derivative of the strain energy function w.r.t.
-        the deformation gradient."""
-
+    def _gradient(self, x):
         k = self.kinematics(x)
         dWudCu, statevars_new, _ = self._material_derivatives(k.Cu, x[-1])
         Sb, SbC, S = self._stress(k, dWudCu)
 
         return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
 
-    def hessian(self, x):
-        """The hessian as the second partial derivative of the strain energy function
-        w.r.t. the deformation gradient."""
-
+    def _hessian(self, x):
         k = self.kinematics(x)
         dWudCu, statevars_new, d2WudCudCu = self._material_derivatives(
             k.Cu, x[-1], hessian=True

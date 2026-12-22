@@ -89,7 +89,7 @@ class Deformation(Space):
 
         Returns
         -------
-        DeformationKinematics
+        :class:`DeformationKinematics <.spaces.DeformationKinematics>`
             The deformation gradient and the right Cauchy-Green deformation tensor.
         """
 

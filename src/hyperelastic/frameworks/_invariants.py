@@ -161,7 +161,7 @@ class Invariants:
 
         Returns
         -------
-        InvariantsKinematics
+        :class:`InvariantsKinematics <.frameworks.InvariantsKinematics>`
             The invariants of the right Cauchy-Green deformation tensor and their
             partial derivatives w.r.t. the right Cauchy-Green deformation tensor.
         """

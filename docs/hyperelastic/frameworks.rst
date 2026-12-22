@@ -12,3 +12,4 @@ Generalized *Total-Lagrange* :mod:`Frameworks <.frameworks>` for isotropic hyper
    :members:
    :undoc-members:
    :inherited-members:
+   :exclude-members: InvariantsKinematics, StretchesKinematics, GeneralizedInvariantsKinematics

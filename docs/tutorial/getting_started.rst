@@ -39,7 +39,7 @@ An instance of one of these models is then embedded into the corresponding :mod:
    Instead of using the implemented models, define your own material model formulation with manual, automatic or symbolic differentiation with the help of your favourite package, e.g. `PyTorch <https://pytorch.org/>`_, `JAX <https://jax.readthedocs.io/en/latest/>`_, `Tensorflow <https://www.tensorflow.org/>`_, `TensorTRAX <https://github.com/adtzlr/tensortrax>`_, `SymPy <https://www.sympy.org/en/index.html>`_, etc.
 
 .. note::
-   Define the material parameters of your own model as class attributes by :class:`Parameter <.models.Parameter>`. They are stored in the ``kwargs`` of the model, which are required for the fit of the material parameters with FElupe.
+   Define the material parameters of your own model as class attributes by :class:`Parameter <.models.Parameter>`. They are stored in the ``kwargs`` of the model, which are required for the fit of the material parameters with FElupe. The partial derivatives are returned as :ref:`containers <containers-derivatives>`.
 
 Invariant-based material formulations
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

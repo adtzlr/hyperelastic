@@ -73,3 +73,4 @@ For large models, the stress and elasticity tensors are evaluated in chunks of c
    :members:
    :undoc-members:
    :inherited-members:
+   :exclude-members: DeformationKinematics, DistortionalKinematics, DilatationalKinematics, DecoupledKinematics

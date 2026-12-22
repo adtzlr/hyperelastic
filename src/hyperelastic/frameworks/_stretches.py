@@ -164,7 +164,7 @@ class Stretches:
 
         Returns
         -------
-        StretchesKinematics
+        :class:`StretchesKinematics <.frameworks.StretchesKinematics>`
             The principal stretches and the eigenvectors and -bases of the right
             Cauchy-Green deformation tensor.
         """

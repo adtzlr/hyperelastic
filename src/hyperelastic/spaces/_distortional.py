@@ -187,7 +187,7 @@ class Distortional(Space):
 
         Returns
         -------
-        DistortionalKinematics
+        :class:`DistortionalKinematics <.spaces.DistortionalKinematics>`
             The deformation gradient, the right Cauchy-Green deformation tensor, its
             third invariant, its inverse and its distortional part.
         """

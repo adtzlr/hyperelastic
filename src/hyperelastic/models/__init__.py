@@ -5,6 +5,7 @@ from ._derivatives import (
     StretchesGradient,
     StretchesHessian,
 )
+from ._parameters import Parameter
 
 __all__ = [
     "invariants",
@@ -14,4 +15,5 @@ __all__ = [
     "InvariantsHessian",
     "StretchesGradient",
     "StretchesHessian",
+    "Parameter",
 ]

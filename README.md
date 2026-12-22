@@ -26,15 +26,17 @@ Define the non-zero derivatives of the strain energy function, here of the Neo-H
 ```python
 import numpy as np
 import hyperelastic as hel
-from hyperelastic.models import InvariantsGradient, InvariantsHessian
+from hyperelastic.models import InvariantsGradient, InvariantsHessian, Parameter
 
 
 class NeoHooke:
+    mu = Parameter()
+
     def __init__(self, mu):
-        self.kwargs = {"mu": mu}
+        self.mu = mu
 
     def gradient(self, I1, I2, I3, statevars):
-        return InvariantsGradient(dWdI1=self.kwargs["mu"] / 2 * np.ones_like(I1))
+        return InvariantsGradient(dWdI1=self.mu / 2 * np.ones_like(I1))
 
     def hessian(self, I1, I2, I3, statevars):
         return InvariantsHessian()  # all second derivatives are zero

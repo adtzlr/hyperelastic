@@ -8,6 +8,7 @@ All notable changes to this project will be documented in this file. The format 
 - Add containers for the derivatives of the material models: `InvariantsGradient`, `InvariantsHessian`, `StretchesGradient` and `StretchesHessian` in `hyperelastic.models`. Only the non-zero derivatives have to be provided ([#43](https://github.com/adtzlr/hyperelastic/pull/43)).
 - Add support for the composite materials of FElupe, e.g. `umat & fem.Volumetric(bulk=5000)`. The spaces have a `kwargs` attribute with the material parameters ([#44](https://github.com/adtzlr/hyperelastic/pull/44)).
 - Add support for the parameter optimization of FElupe. Changed `kwargs` are now considered by the models ([#65](https://github.com/adtzlr/hyperelastic/pull/65)).
+- Add `models.Parameter` to define the material parameters of a model. The values are stored in the `kwargs` of the model ([#65](https://github.com/adtzlr/hyperelastic/pull/65), [#81](https://github.com/adtzlr/hyperelastic/pull/81)).
 - Add support for arrays as parameters of `ThirdOrderDeformation`, e.g. one value per cell ([#65](https://github.com/adtzlr/hyperelastic/pull/65)).
 - Add the attribute `chunksize` to the spaces: the stress and elasticity tensors are evaluated in chunks of cells ([#67](https://github.com/adtzlr/hyperelastic/pull/67)).
 - Add the argument `GeneralizedInvariants(..., include_kwargs=False)` to include the exponent of the strain-stretch relation in the material parameters ([#71](https://github.com/adtzlr/hyperelastic/pull/71)).

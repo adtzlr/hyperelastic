@@ -6,20 +6,33 @@ class Parameter:
 
     The attribute reads and writes ``model.kwargs[name]``. Hence, the ``kwargs`` are the
     only place where the values of the material parameters are stored and changed values
-    are always considered by the model.
+    are always considered by the model, e.g. by ``optimize()`` of FElupe. The ``kwargs``
+    are created with the first value, if the model does not have them.
 
     Examples
     --------
-    >>> from hyperelastic.models.invariants import ThirdOrderDeformation
+    >>> import numpy as np
+    >>> from hyperelastic.models import InvariantsGradient, InvariantsHessian, Parameter
 
-    >>> model = ThirdOrderDeformation(C10=0.5)
-    >>> model.kwargs["C10"] = 0.3
-    >>> model.C10
-    0.3
+    >>> class NeoHooke:
+    ...     mu = Parameter()
+    ...
+    ...     def __init__(self, mu):
+    ...         self.mu = mu
+    ...
+    ...     def gradient(self, I1, I2, I3, statevars):
+    ...         return InvariantsGradient(dWdI1=self.mu / 2 * np.ones_like(I1))
+    ...
+    ...     def hessian(self, I1, I2, I3, statevars):
+    ...         return InvariantsHessian()
 
-    >>> model.C10 = 0.4
-    >>> model.kwargs["C10"]
-    0.4
+    >>> model = NeoHooke(mu=1.0)
+    >>> model.kwargs
+    {'mu': 1.0}
+
+    >>> model.kwargs["mu"] = 0.5
+    >>> model.mu
+    0.5
     """
 
     def __set_name__(self, owner, name):
@@ -32,6 +45,9 @@ class Parameter:
         return model.kwargs[self.name]
 
     def __set__(self, model, value):
+        if not hasattr(model, "kwargs"):
+            model.kwargs = {}
+
         model.kwargs[self.name] = value
 
 

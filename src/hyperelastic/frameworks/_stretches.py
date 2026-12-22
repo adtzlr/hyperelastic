@@ -142,7 +142,7 @@ class Stretches:
     """
 
     def __init__(self, material, nstatevars=0):
-        """Initialize the Framework for an invariant-based isotropic hyperelastic
+        """Initialize the Framework for a stretch-based isotropic hyperelastic
         material formulation."""
 
         self.material = material

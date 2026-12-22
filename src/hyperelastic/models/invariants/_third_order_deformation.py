@@ -40,9 +40,35 @@ class ThirdOrderDeformation:
         \frac{\partial^2 \psi}{\partial I_1~\partial I_2} &=
             \sum_{i \ge 1, j \ge 1} C_{ij}~i~(I_1 - 3)^{i-1}~j~(I_2 - 3)^{j-1}
 
+    Parameters
+    ----------
+    C10, C01, C11, C20, C30 : float or ndarray, optional
+        The material parameters (default is 0). Each material parameter is a scalar or an
+        array which is broadcastable to the invariants, e.g. with one value per cell. They
+        are stored in ``kwargs``.
+    strain : bool, optional
+        The invariants are strain-based, i.e. they are zero at the undeformed state and
+        :math:`I_1` and :math:`I_2` are used instead of :math:`I_1 - 3` and
+        :math:`I_2 - 3` (default is False). This is required for the
+        :class:`generalized-invariants framework <.frameworks.GeneralizedInvariants>`
+        with the :func:`strain <.models.generalized.strain>`.
 
-    The material parameters are stored in ``kwargs``. Each material parameter is a scalar
-    or an array which is broadcastable to the invariants, e.g. with one value per cell.
+    Notes
+    -----
+    The initial shear modulus is
+
+    ..  math::
+
+        \mu = 2 \left( C_{10} + C_{01} \right)
+
+    for deformation-based invariants. The meaning of the material parameters is different
+    for strain-based invariants (``strain=True``), where a positive parameter
+    :math:`C_{01}` decreases the initial shear modulus.
+
+    ..  math::
+
+        \mu = C_{10} - \frac{1}{2} C_{01}
+
     """
 
     C10 = Parameter()

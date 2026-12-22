@@ -18,16 +18,22 @@ class Ogden:
 
     Notes
     -----
-    The material parameter :math:`\alpha` is denoted as :math:`k` in the mathematical
-    formulation, because the principal stretches are identified by
-    :math:`\lambda_\alpha`.
+    The principal stretches are identified by the index :math:`\alpha`. Hence, the
+    material parameters of a term :math:`p` are denoted by :math:`\mu_p` and :math:`k_p`
+    (the parameter ``alpha``) in the mathematical formulation.
 
     ..  math::
 
-        \psi(\lambda_\alpha) &= \sum_\alpha \psi_\alpha(\lambda_\alpha)
+        \psi &= \sum_\alpha \sum_p \psi_p(\lambda_\alpha)
 
-        \psi_\alpha(\lambda_\alpha) &= \frac{2 \mu}{k^2} \left(
-            \lambda_\alpha^k - 1 \right)
+        \psi_p(\lambda_\alpha) &= \frac{2 \mu_p}{k_p^2} \left(
+            \lambda_\alpha^{k_p} - 1 \right)
+
+    The sum of the shear moduli of all terms is equal to the initial shear modulus.
+
+    ..  math::
+
+        \mu = \sum_p \mu_p
 
     The first partial derivatives of the strain energy density w.r.t. the
     principal stretches are required for the principal values of the stress.
@@ -35,16 +41,16 @@ class Ogden:
     ..  math::
 
         \frac{\partial \psi}{\partial \lambda_\alpha} =
-            \frac{2 \mu}{k} \lambda_\alpha^{k - 1}
+            \sum_p \frac{2 \mu_p}{k_p} \lambda_\alpha^{k_p - 1}
 
     Furthermore, the second partial derivatives of the strain energy density w.r.t. the
     principal stretches, necessary for the principal components of the elastic tangent
-    moduli, are carried out.
+    moduli, are carried out. The mixed second partial derivatives are zero.
 
     ..  math::
 
         \frac{\partial^2 \psi}{\partial \lambda_\alpha~\partial \lambda_\alpha} =
-            \frac{2 \mu (k-1)}{k} \lambda_\alpha^{k - 2}
+            \sum_p \frac{2 \mu_p (k_p - 1)}{k_p} \lambda_\alpha^{k_p - 2}
 
     """
 

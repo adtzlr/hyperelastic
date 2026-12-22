@@ -97,7 +97,7 @@ class Distortional(Space):
     ..  math::
 
         \mathbb{C}' = \frac{\partial^2 \hat{\psi}}{\partial \frac{1}{2}\boldsymbol{C}~
-            \frac{1}{2}\boldsymbol{C}}
+            \partial \frac{1}{2}\boldsymbol{C}}
 
     The evaluation of this second partial derivative leads to the elasticity tensor of
     the distortional space projection. The remaining determinant scaling terms of the

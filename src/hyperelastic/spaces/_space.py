@@ -151,11 +151,20 @@ class Space:
         """
 
         if hasattr(self.material, "_evaluate"):
-            return self.material._evaluate(C, statevars, hessian=hessian)
+            dWdC, statevars_new, d2WdCdC = self.material._evaluate(
+                C, statevars, hessian=hessian
+            )
 
-        # fallback for materials which only provide the public methods
-        dWdC, statevars_new = self.material.gradient(C, statevars)
-        d2WdCdC = self.material.hessian(C, statevars) if hessian else None
+        else:
+            # fallback for materials which only provide the public methods
+            dWdC, statevars_new = self.material.gradient(C, statevars)
+            d2WdCdC = self.material.hessian(C, statevars) if hessian else None
+
+        # preserve the dtype, e.g. for material parameters in double-precision
+        dWdC = dWdC.astype(C.dtype, copy=False)
+
+        if hessian:
+            d2WdCdC = d2WdCdC.astype(C.dtype, copy=False)
 
         return dWdC, statevars_new, d2WdCdC
 

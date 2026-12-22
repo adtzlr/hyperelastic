@@ -55,11 +55,14 @@ class Ogden:
         # the material parameters
         self.kwargs = dict(mu=mu, alpha=alpha)
 
-    def _terms(self):
+    def _terms(self, dtype):
         """Return an iterator for the material parameters of the terms. Scalars are
         treated as one term, e.g. FElupe passes lists with one item as scalars."""
 
-        return zip(np.atleast_1d(self.mu), np.atleast_1d(self.alpha))
+        return zip(
+            np.atleast_1d(np.asarray(self.mu, dtype=dtype)),
+            np.atleast_1d(np.asarray(self.alpha, dtype=dtype)),
+        )
 
     def gradient(self, stretches, statevars):
         """The gradient as the partial derivative of the strain energy function w.r.t.
@@ -67,7 +70,7 @@ class Ogden:
 
         dWdλα = np.zeros_like(stretches)
 
-        for mu, alpha in self._terms():
+        for mu, alpha in self._terms(stretches.dtype):
             dWdλα += 2 * mu / alpha * stretches ** (alpha - 1)
 
         return StretchesGradient(dWdλ=dWdλα, statevars=statevars)
@@ -78,7 +81,7 @@ class Ogden:
 
         d2Wdλαdλα = np.zeros_like(stretches)
 
-        for mu, alpha in self._terms():
+        for mu, alpha in self._terms(stretches.dtype):
             d2Wdλαdλα += 2 * mu / alpha * (alpha - 1) * stretches ** (alpha - 2)
 
         return StretchesHessian(

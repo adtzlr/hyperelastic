@@ -112,11 +112,11 @@ class StretchesHessian:
     d2Wdλ2dλ3: np.ndarray = None
     d2Wdλ1dλ3: np.ndarray = None
 
-    def asarray(self, shape):
+    def asarray(self, shape, dtype=float):
         """Return the second partial derivatives as one array with the components
         ``11, 22, 33, 12, 23, 13`` along the first axis (``None`` becomes zero)."""
 
-        out = np.zeros((6, *shape))
+        out = np.zeros((6, *shape), dtype=dtype)
         values = [
             self.d2Wdλ1dλ1,
             self.d2Wdλ2dλ2,
@@ -198,7 +198,7 @@ def _stretches_gradient(result, statevars):
     return np.asarray(result.dWdλ), statevars_new
 
 
-def _stretches_hessian(result, shape):
+def _stretches_hessian(result, shape, dtype=float):
     "Convert the hessian of a stretch-based model to an array of six components."
 
     if not isinstance(result, StretchesHessian):
@@ -207,4 +207,4 @@ def _stretches_hessian(result, shape):
         names += ["d2Wdλ1dλ2", "d2Wdλ2dλ3", "d2Wdλ1dλ3"]
         result = StretchesHessian(**dict(zip(names, result)))
 
-    return result.asarray(shape)
+    return result.asarray(shape, dtype=dtype)

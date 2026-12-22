@@ -205,7 +205,7 @@ class Invariants:
         dWdI1, dWdI2, dWdI3 = g.dWdI1, g.dWdI2, g.dWdI3
 
         ntrax = len(C.shape[1:])
-        dWdC = np.zeros((6, *np.ones(ntrax, dtype=int)))
+        dWdC = np.zeros((6, *np.ones(ntrax, dtype=int)), dtype=C.dtype)
 
         if dWdI1 is not None:
             dWdC = dWdC + dWdI1 * k.dI1dC
@@ -226,7 +226,7 @@ class Invariants:
         d2WdI1dI2, d2WdI2dI3, d2WdI1dI3 = h.d2WdI1dI2, h.d2WdI2dI3, h.d2WdI1dI3
 
         dI1dC, dI2dC, dI3dC = k.dI1dC, k.dI2dC, k.dI3dC
-        d2WdCdC = np.zeros((6, 6, *np.ones(ntrax, dtype=int)))
+        d2WdCdC = np.zeros((6, 6, *np.ones(ntrax, dtype=int)), dtype=C.dtype)
 
         # the second partial derivative of the first invariant is zero
 

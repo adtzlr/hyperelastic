@@ -359,7 +359,7 @@ class GeneralizedInvariants(Stretches):
         β = [0, 1, 2, 1, 2, 2]
         γ = [2, 0, 1]
 
-        d2WdEαdEβ = np.zeros((6, *dWdλ.shape[1:]))
+        d2WdEαdEβ = np.zeros((6, *dWdλ.shape[1:]), dtype=dWdλ.dtype)
 
         if d2WdI1dI1 is not None:
             d2WdEαdEβ += d2WdI1dI1 * dI1dE[α] * dI1dE[β]

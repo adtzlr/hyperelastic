@@ -1,6 +1,7 @@
 """The dtype of the deformation gradient is preserved."""
 
 import felupe as fem
+import mpmath
 import numpy as np
 import pytest
 
@@ -67,21 +68,35 @@ def test_spaces(framework, space, force, area):
 
 
 @pytest.mark.parametrize("dtype", [np.float32, np.float64])
-@pytest.mark.parametrize("log10", range(-16, 0))
-def test_nearly_equal_stretches(log10, dtype):
-    """The loss of significance for nearly equal principal stretches is limited, also in
-    single-precision (Ogden with ``alpha=2`` vs. the analytic Neo-Hookean model)."""
+def test_nearly_equal_stretches(dtype):
+    """The difference quotient of the stretch-based framework and its limit vs. a
+    reference with high precision. The loss of significance is limited."""
 
-    F = np.diag([1.3, 1.3 + 10.0**log10, 0.8]).reshape(3, 3, 1, 1)
+    mu, alpha = [1.0, 0.1], [1.5, -2.0]
+    model = hel.models.stretches.Ogden(mu=mu, alpha=alpha)
+    umat = hel.DeformationSpace(hel.StretchesFramework(model), finalize=False)
 
-    model = hel.models.stretches.Ogden(mu=[1.0], alpha=[2.0])
-    umat = hel.DistortionalSpace(hel.StretchesFramework(model))
+    def dWdλ2(λ2):
+        "The derivative of the strain energy function w.r.t. a squared stretch."
+        λ = mpmath.sqrt(λ2)
+        return sum(m / mpmath.mpf(a) * λ ** (a - 2) for m, a in zip(mu, alpha))
 
-    A = umat.hessian([F.astype(dtype), None])[0]
-    expected = fem.NeoHooke(mu=1.0).hessian([F, None])[0]
+    for difference in [0, *10.0 ** np.arange(-14, 0)]:
+        F = np.diag([1.3, 1.3 + difference, 0.8]).astype(dtype)
+        C4 = umat.hessian([F, None])[0]
 
-    tol = 10 * np.sqrt(np.finfo(dtype).eps)
-    assert np.allclose(A, expected, rtol=0, atol=tol)
+        with mpmath.workdps(50):
+            a, b = [mpmath.mpf(float(λ)) ** 2 for λ in F.diagonal()[:2]]
+            if a == b:
+                expected = 2 * mpmath.diff(dWdλ2, a)
+            else:
+                expected = 2 * (dWdλ2(a) - dWdλ2(b)) / (a - b)
+
+        # the shear component of the axes with nearly equal stretches
+        assert C4.dtype == dtype
+        assert np.isclose(
+            C4[3, 3], float(expected), rtol=10 * np.sqrt(np.finfo(dtype).eps), atol=0
+        )
 
 
 def test_math():

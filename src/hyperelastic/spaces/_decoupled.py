@@ -122,7 +122,7 @@ class Decoupled(Space):
 
         Returns
         -------
-        DecoupledKinematics
+        :class:`DecoupledKinematics <.spaces.DecoupledKinematics>`
             The deformation gradient, the right Cauchy-Green deformation tensor, its
             third invariant, its inverse and its distortional part.
         """

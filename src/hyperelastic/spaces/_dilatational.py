@@ -118,7 +118,7 @@ class Dilatational(Space):
 
         Returns
         -------
-        DilatationalKinematics
+        :class:`DilatationalKinematics <.spaces.DilatationalKinematics>`
             The deformation gradient, the right Cauchy-Green deformation tensor, its
             third invariant, its inverse and its dilatational part.
         """

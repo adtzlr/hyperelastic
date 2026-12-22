@@ -381,7 +381,7 @@ class GeneralizedInvariants(Stretches):
 
         Returns
         -------
-        GeneralizedInvariantsKinematics
+        :class:`GeneralizedInvariantsKinematics <.frameworks.GeneralizedInvariantsKinematics>`
             The kinematics of the stretch-based framework, extended by the principal
             strains with their first and second derivatives w.r.t. the principal
             stretches, the (normalized) generalized invariants and their partial

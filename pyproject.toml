@@ -65,8 +65,6 @@ dynamic = ["version"]
 
 dependencies = [
   "numpy",
-  "scipy",
-  "matplotlib",
 ]
 
 [project.optional-dependencies]
@@ -77,6 +75,7 @@ docs = [
 ]
 test = [
     "felupe",
+    "matplotlib",
     "sympy",
     "torch",
 ]

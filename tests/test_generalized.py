@@ -1,4 +1,3 @@
-import matplotlib.pyplot as plt
 import numpy as np
 
 import hyperelastic
@@ -11,10 +10,7 @@ def test_generalized():
     bx = ("biaxial", 6, λ, 1 / λ**2)
     z = np.zeros_like(λ)
 
-    for title, initial_modulus, λ2, λ3 in [ux, bx]:
-        # create a new figure
-        plt.figure()
-
+    for _, initial_modulus, λ2, λ3 in [ux, bx]:
         # uniaxial incompressible deformation
         defgrad = np.array([[λ, z, z], [z, λ2, z], [z, z, λ3]])
 
@@ -31,13 +27,6 @@ def test_generalized():
 
             force = P[0, 0] - P[2, 2] * λ3 / λ
             dforce = np.diff(force)[0] / ϵ
-
-            plt.plot(λ, force, label=f"k={k}")
-            plt.xlabel(r"stretch $\lambda_1$ $\longrightarrow$")
-            plt.ylabel(r"force per undeformed area $N_1/A$ $\longrightarrow$")
-            plt.title(title)
-            plt.ylim(0, 5)
-            plt.legend()
 
             assert np.isclose(dforce, initial_modulus, atol=1e-4)
 

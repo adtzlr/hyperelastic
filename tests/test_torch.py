@@ -35,24 +35,12 @@ def test_torch():
 
     # uniaxial incompressible deformation
     stretch = np.linspace(0.7, 2.5, 181)
+    F = np.zeros((3, 3, 1, len(stretch)))
+    F[0, 0] = stretch
+    F[1, 1] = F[2, 2] = 1 / np.sqrt(stretch)
 
-    simulation1 = hyperelastic.lab.Simulation(
-        loadcase=hyperelastic.lab.Uniaxial(),
-        stretch=stretch,
-        material=lambda **kwargs: umat1,
-        labels=[],
-        parameters=[],
-    )
-    x = simulation1.stress()
-
-    simulation2 = hyperelastic.lab.Simulation(
-        loadcase=hyperelastic.lab.Uniaxial(),
-        stretch=stretch,
-        material=lambda **kwargs: umat2,
-        labels=[],
-        parameters=[],
-    )
-    y = simulation2.stress()
+    x = umat1.gradient([F, None])[0]
+    y = umat2.gradient([F, None])[0]
 
     assert np.allclose(x, y)
 

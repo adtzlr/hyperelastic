@@ -267,6 +267,7 @@ class GeneralizedInvariants(Stretches):
         return GeneralizedInvariantsKinematics(
             C=k.C,
             λ=k.λ,
+            N=k.N,
             M=k.M,
             E=E,
             dEdλ=dEdλ,
@@ -377,6 +378,9 @@ class GeneralizedInvariantsKinematics(StretchesKinematics):
         The right Cauchy-Green deformation tensor (reduced vector storage).
     λ : ndarray
         The principal stretches.
+    N : ndarray
+        The normalized eigenvectors of the right Cauchy-Green deformation tensor. The
+        first axis refers to the principal stretches.
     M : ndarray
         The eigenbases (dyadic products of the eigenvectors) of the right Cauchy-Green
         deformation tensor (reduced vector storage).

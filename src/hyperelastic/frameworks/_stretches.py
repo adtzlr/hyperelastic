@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ..math import cdya, dya, eigh, transpose
+from ..math import eigh
 from ..models._derivatives import _stretches_gradient, _stretches_hessian
 
 
@@ -108,6 +108,24 @@ class Stretches:
         \mathbb{C} = 4 \frac{\partial^2 \psi}
             {\partial \boldsymbol{C}~\partial \boldsymbol{C}}
 
+    The symmetric dyadic products of two different eigenvectors
+
+    ..  math::
+
+        \boldsymbol{G}_{\alpha\beta} = \frac{1}{2} \left(
+            \boldsymbol{N}_\alpha \otimes \boldsymbol{N}_\beta
+            + \boldsymbol{N}_\beta \otimes \boldsymbol{N}_\alpha
+        \right)
+
+    simplify the second sum, because the contributions of a pair of eigenbases are
+    reduced to one dyadic product.
+
+    ..  math::
+
+        \boldsymbol{M}_\alpha \odot \boldsymbol{M}_\beta
+            + \boldsymbol{M}_\beta \odot \boldsymbol{M}_\alpha =
+            2~\boldsymbol{G}_{\alpha\beta} \otimes \boldsymbol{G}_{\alpha\beta}
+
     In case of repeated equal principal stretches, the rule of d'Hospital is applied.
 
     ..  math::
@@ -144,12 +162,12 @@ class Stretches:
         Returns
         -------
         StretchesKinematics
-            The principal stretches and the eigenbases of the right Cauchy-Green
-            deformation tensor.
+            The principal stretches and the eigenvectors and -bases of the right
+            Cauchy-Green deformation tensor.
         """
 
-        λ, M = eigh(C, fun=np.sqrt)
-        return StretchesKinematics(C=C, λ=λ, M=M)
+        λ, N = eigh(C, fun=np.sqrt, bases=False)
+        return StretchesKinematics(C=C, λ=λ, N=N, M=_symmetric_dya(N, N))
 
     def _stretch_derivatives(self, k, statevars, hessian=False):
         """The partial derivatives of the strain energy function w.r.t. the principal
@@ -195,7 +213,7 @@ class Stretches:
         M = k.M
 
         dWdλC = dWdλ / (2 * λ)
-        dWdC = np.sum(np.expand_dims(dWdλC, axis=1) * M, axis=0)
+        dWdC = np.einsum("a...,ai...->i...", dWdλC, M)
 
         if not hessian:
             return dWdC, statevars_new, None
@@ -206,22 +224,28 @@ class Stretches:
         d2WdλC2 = d2Wdλdλ / (4 * λ[a] * λ[b])
         d2WdλC2[:3] -= dWdλC / (2 * λ**2)
 
-        d2WdCdC = np.zeros((6, 6, *dWdλC.shape[1:]))
+        # difference quotients of the pairs (α, β) = (1, 2), (2, 3), (1, 3), with the
+        # limit for (nearly) equal principal stretches
+        α, β = a[3:], b[3:]
+        Δλ2 = λ[α] ** 2 - λ[β] ** 2
+        equal = np.isclose(Δλ2, 0)
+        f = np.where(
+            equal,
+            d2WdλC2[β] - d2WdλC2[3:],
+            (dWdλC[α] - dWdλC[β]) / np.where(equal, 1, Δλ2),
+        )
 
-        f = np.zeros_like(λ[0])
+        # 3x3 matrix of the second derivatives w.r.t. the squared principal stretches
+        d2W = d2WdλC2[[[0, 3, 5], [3, 1, 4], [5, 4, 2]]]
+        G = _symmetric_dya(k.N[α], k.N[β])
 
-        for m, (α, β) in enumerate(zip(a, b)):
-            M4 = dya(M[α], M[β])
-            d2WdCdC += d2WdλC2[m] * M4
-
-            if β != α:
-                v = λ[α] ** 2 - λ[β] ** 2
-                mask = np.isclose(v, 0)
-
-                f[~mask] = (dWdλC[α][~mask] - dWdλC[β][~mask]) / v[~mask]
-                f[mask] = d2WdλC2[β][mask] - d2WdλC2[m][mask]
-
-                d2WdCdC += d2WdλC2[m] * transpose(M4) + f * 2 * cdya(M[α], M[β])
+        d2WdCdC = np.einsum(
+            "ai...,aj...->ij...",
+            np.concatenate([M, G]),
+            np.concatenate(
+                [np.einsum("ab...,bj...->aj...", d2W, M), 2 * f[:, None] * G]
+            ),
+        )
 
         return dWdC, statevars_new, d2WdCdC
 
@@ -242,6 +266,16 @@ class Stretches:
         return self._evaluate(C, statevars, hessian=True)[2]
 
 
+def _symmetric_dya(A, B):
+    """The symmetric parts of the dyadic products of the vectors ``A[a]`` and ``B[a]``
+    in reduced vector storage."""
+
+    i = [0, 1, 2, 0, 1, 0]
+    j = [0, 1, 2, 1, 2, 2]
+
+    return (A[:, i] * B[:, j] + A[:, j] * B[:, i]) / 2
+
+
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)
 class StretchesKinematics:
     """The kinematics of the stretch-based framework.
@@ -252,6 +286,9 @@ class StretchesKinematics:
         The right Cauchy-Green deformation tensor (reduced vector storage).
     λ : ndarray
         The principal stretches.
+    N : ndarray
+        The normalized eigenvectors of the right Cauchy-Green deformation tensor. The
+        first axis refers to the principal stretches.
     M : ndarray
         The eigenbases (dyadic products of the eigenvectors) of the right Cauchy-Green
         deformation tensor (reduced vector storage).
@@ -259,4 +296,5 @@ class StretchesKinematics:
 
     C: np.ndarray
     λ: np.ndarray
+    N: np.ndarray
     M: np.ndarray

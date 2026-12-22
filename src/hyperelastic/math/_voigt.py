@@ -947,10 +947,67 @@ def cdya(A, B, out=None):
     return out
 
 
-def eigh(A, fun=None):
-    "Eigenvalues and -bases of matrix A."
-    wA, vA = np.linalg.eigh(astensor(A).T)
-    MA = np.einsum("...ia,...ja->...ija", vA, vA)
+def eigh(A, fun=None, bases=True):
+    r"""The eigenvalues and the eigenbases (or eigenvectors) of a symmetric second-order
+    tensor in reduced vector storage.
+
+    Parameters
+    ----------
+    A : np.ndarray
+        Symmetric second-order tensor in reduced vector storage.
+    fun : callable or None, optional
+        A function which is applied on the eigenvalues, e.g. ``np.sqrt`` (default is
+        None).
+    bases : bool, optional
+        Return the eigenbases in reduced vector storage (default is True). If False, the
+        eigenvectors are returned.
+
+    Returns
+    -------
+    w : np.ndarray
+        The eigenvalues in ascending order, of shape ``(3, ...)``.
+    M or N : np.ndarray
+        The eigenbases ``M[a]`` of shape ``(3, 6, ...)`` or the normalized eigenvectors
+        ``N[a]`` of shape ``(3, 3, ...)``. The first axis refers to the eigenvalues.
+
+    Notes
+    -----
+
+    ..  math::
+
+        \boldsymbol{A} = \sum_\alpha w_\alpha~\boldsymbol{M}_\alpha
+            \qquad \text{with} \qquad
+            \boldsymbol{M}_\alpha = \boldsymbol{N}_\alpha \otimes \boldsymbol{N}_\alpha
+
+    Examples
+    --------
+    >>> from hyperelastic.math import asvoigt, eigh
+    >>> import numpy as np
+
+    >>> A = np.array([1.0, 1.3, 1.5, 1.3, 1.1, 1.4, 1.5, 1.4, 1.2]).reshape(3, 3)
+    >>> w, M = eigh(asvoigt(A))
+    >>> np.allclose(np.einsum("a,ai->i", w, M), asvoigt(A))
+    True
+
+    >>> w, N = eigh(asvoigt(A), bases=False)
+    >>> np.allclose(A @ N[2], w[2] * N[2])
+    True
+
+    """
+
+    w, N = np.linalg.eigh(astensor(A).T)
+
+    # move the trailing axes to the end, the cells are contiguous in memory
+    w = np.ascontiguousarray(w.T)
+    N = np.ascontiguousarray(N.T)
+
     if fun is not None:
-        wA = fun(wA)
-    return wA.T, np.array([asvoigt(M) for M in MA.T])
+        w = fun(w)
+
+    if not bases:
+        return w, N
+
+    i = [0, 1, 2, 0, 1, 0]
+    j = [0, 1, 2, 1, 2, 2]
+
+    return w, N[:, i] * N[:, j]

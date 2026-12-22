@@ -388,7 +388,10 @@ class GeneralizedInvariants(Stretches):
             derivatives w.r.t. the principal strains.
         """
 
-        k = super().kinematics(C, statevars)
+        return self._stretches_kinematics(super().kinematics(C, statevars))
+
+    def _stretches_kinematics(self, k):
+        "Extend the kinematics by the principal strains and their invariants."
 
         E, dEdλ, d2Edλdλ = self.strain(k.λ, **self.kwargs)[:3]
         c1, c2, Eu, dEudλ, c1_upper, c2_upper = self._coefficients()

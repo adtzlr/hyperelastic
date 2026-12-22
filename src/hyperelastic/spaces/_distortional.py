@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..math import cdya, ddot, det, dya, inv
-from ._space import Space
+from ._space import Space, _material_derivatives
 
 
 class Distortional(Space):
@@ -200,52 +200,75 @@ class Distortional(Space):
             F=F, C=C, I3=I3, invC=inv(C, determinant=I3), Cu=I3 ** (-1 / 3) * C
         )
 
-    def _stress(self, k, dWudCu):
-        """The scaled stress tensor of the distortional space, its double-dot product
-        with the right Cauchy-Green deformation tensor and the projected second
-        Piola-Kirchhoff stress tensor."""
-
-        Sb = 2 * k.I3 ** (-1 / 3) * dWudCu
-        SbC = ddot(Sb, k.C)
-        S = Sb - SbC / 3 * k.invC
-
-        return Sb, SbC, S
-
     def _gradient(self, x):
         k = self.kinematics(x)
-        dWudCu, statevars_new, _ = self._material_derivatives(k.Cu, x[-1])
-        Sb, SbC, S = self._stress(k, dWudCu)
+        dWudCu, statevars_new, _ = _material_derivatives(self.material, k.Cu, x[-1])
+        S = distortional_stress(k, dWudCu)
 
         return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
 
     def _hessian(self, x):
         k = self.kinematics(x)
-        dWudCu, statevars_new, d2WudCudCu = self._material_derivatives(
-            k.Cu, x[-1], hessian=True
+        dWudCu, statevars_new, d2WudCudCu = _material_derivatives(
+            self.material, k.Cu, x[-1], hessian=True
         )
-        Sb, SbC, S = self._stress(k, dWudCu)
-
-        C4 = 2 / 3 * SbC * cdya(k.invC, k.invC)
-
-        # The dyadic products are collected as A (x) invC + invC (x) B. The terms with
-        # invC (x) invC are included in A.
-        A = 2 / 9 * SbC * k.invC - 2 / 3 * Sb
-        B = -2 / 3 * Sb
-
-        if np.any(d2WudCudCu):
-            C4b = 4 * k.I3 ** (-2 / 3) * d2WudCudCu
-            C4bC = ddot(C4b, k.C, mode=(4, 2))
-            CC4b = ddot(k.C, C4b, mode=(2, 4))
-            CC4bC = ddot(k.C, C4bC)
-
-            C4 += C4b
-            A = A + CC4bC / 9 * k.invC - C4bC / 3
-            B = B - CC4b / 3
-
-        C4 += dya(A, k.invC)
-        C4 += dya(k.invC, B)
+        S = distortional_stress(k, dWudCu)
+        C4 = distortional_elasticity(k, dWudCu, d2WudCudCu)
 
         return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3), C4=C4, invC=k.invC)]
+
+
+def _scaled_stress(k, dWudCu):
+    """The scaled stress tensor of the distortional space and its double-dot product with
+    the right Cauchy-Green deformation tensor."""
+
+    Sb = 2 * k.I3 ** (-1 / 3) * dWudCu
+    return Sb, ddot(Sb, k.C)
+
+
+def distortional_stress(k, dWudCu, JdU=0):
+    """The projected second Piola-Kirchhoff stress tensor of the distortional space.
+
+    Optionally, the stress tensor ``JdU * invC`` of a dilatational part is added, with
+    the first derivative of ``U(J)``, multiplied by ``J``.
+    """
+
+    Sb, SbC = _scaled_stress(k, dWudCu)
+    return Sb - (SbC / 3 - JdU) * k.invC
+
+
+def distortional_elasticity(k, dWudCu, d2WudCudCu, JdU=0, J2d2U=0):
+    """The projected elasticity tensor of the distortional space.
+
+    Optionally, the elasticity tensor ``(JdU + J2d2U) * dya(invC, invC) - 2 * JdU *
+    cdya(invC, invC)`` of a dilatational part is added, with the first and second
+    derivatives of ``U(J)``, multiplied by ``J`` and ``J**2``. This only changes the
+    factors of the tensor products of the distortional part.
+    """
+
+    Sb, SbC = _scaled_stress(k, dWudCu)
+
+    C4 = (2 / 3 * SbC - 2 * JdU) * cdya(k.invC, k.invC)
+
+    # The dyadic products are collected as A (x) invC + invC (x) B. The terms with
+    # invC (x) invC are included in A.
+    A = (2 / 9 * SbC + JdU + J2d2U) * k.invC - 2 / 3 * Sb
+    B = -2 / 3 * Sb
+
+    if np.any(d2WudCudCu):
+        C4b = 4 * k.I3 ** (-2 / 3) * d2WudCudCu
+        C4bC = ddot(C4b, k.C, mode=(4, 2))
+        CC4b = ddot(k.C, C4b, mode=(2, 4))
+        CC4bC = ddot(k.C, C4bC)
+
+        C4 += C4b
+        A = A + CC4bC / 9 * k.invC - C4bC / 3
+        B = B - CC4b / 3
+
+    C4 += dya(A, k.invC)
+    C4 += dya(k.invC, B)
+
+    return C4
 
 
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)

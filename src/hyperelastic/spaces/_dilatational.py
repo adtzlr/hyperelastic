@@ -3,7 +3,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from ..math import cdya, ddot, det, dya, eye, inv, trace
-from ._space import Space
+from ._space import Space, _material_derivatives
 
 
 class Dilatational(Space):
@@ -73,6 +73,20 @@ class Dilatational(Space):
             - \frac{2}{3} \text{tr}(\bar{\boldsymbol{S}})~
             \boldsymbol{C}^{-1} \odot \boldsymbol{C}^{-1}
 
+    The dilatational part of the right Cauchy-Green deformation tensor only depends on
+    the volume ratio :math:`J = \sqrt{I_3}`. Hence, each material formulation is a scalar
+    function :math:`U(J)` in the dilatational space. This is used for the evaluation of
+    the frameworks, because no fourth-order tensors are required for the derivatives of
+    :math:`U(J)`.
+
+    ..  math::
+
+        \boldsymbol{S} &= J U' \boldsymbol{C}^{-1}
+
+        \mathbb{C} &= \left( J U' + J^2 U'' \right)
+            \boldsymbol{C}^{-1} \otimes \boldsymbol{C}^{-1}
+            - 2 J U' ~\boldsymbol{C}^{-1} \odot \boldsymbol{C}^{-1}
+
     The transformation of the stress and elasticity tensors for the variation and
     linearization of the virtual work of internal forces is given in the
     :class:`deformation space <.spaces.Deformation>`.
@@ -111,39 +125,76 @@ class Dilatational(Space):
             F=F, C=C, I3=I3, invC=inv(C, determinant=I3), Co=I3 ** (1 / 3) * eye(C)
         )
 
-    def _stress(self, k, dWodCo):
-        """The scaled stress tensor of the dilatational space, its trace and the
-        projected second Piola-Kirchhoff stress tensor."""
-
-        Sb = 2 * k.I3 ** (1 / 3) * dWodCo
-        tr_Sb = trace(Sb)
-        S = tr_Sb / 3 * k.invC
-
-        return Sb, tr_Sb, S
-
     def _gradient(self, x):
         k = self.kinematics(x)
-        dWodCo, statevars_new, _ = self._material_derivatives(k.Co, x[-1])
-        Sb, tr_Sb, S = self._stress(k, dWodCo)
+        JdU, statevars_new, _ = dilatational_derivatives(self.material, k, x[-1])
+
+        S = JdU * k.invC
 
         return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3)), statevars_new]
 
     def _hessian(self, x):
         k = self.kinematics(x)
-        dWodCo, statevars_new, d2WodCodCo = self._material_derivatives(
-            k.Co, x[-1], hessian=True
+        JdU, statevars_new, J2d2U = dilatational_derivatives(
+            self.material, k, x[-1], hessian=True
         )
-        Sb, tr_Sb, S = self._stress(k, dWodCo)
 
-        I = eye(k.C)
-        C4b = 4 * k.I3 ** (2 / 3) * d2WodCodCo
-
-        tr_C4b = ddot(ddot(I, C4b, mode=(2, 4)), I)
-        I4 = cdya(k.invC, k.invC)
-
-        C4 = (2 * tr_Sb + tr_C4b) * dya(k.invC, k.invC) / 9 - 2 / 3 * tr_Sb * I4
+        S = JdU * k.invC
+        C4 = (JdU + J2d2U) * dya(k.invC, k.invC) - 2 * JdU * cdya(k.invC, k.invC)
 
         return [self.piola(F=k.F, S=S, detF=np.sqrt(k.I3), C4=C4, invC=k.invC)]
+
+
+def dilatational_derivatives(material, k, statevars, hessian=False):
+    """Evaluate the first and second derivatives of the strain energy function w.r.t. the
+    volume ratio ``J`` in the dilatational space.
+
+    Parameters
+    ----------
+    material : object
+        A framework or another Total-Lagrange material formulation.
+    k : DilatationalKinematics or DecoupledKinematics
+        The kinematics. Only ``C`` and its third invariant are used.
+    statevars : ndarray
+        The state variables.
+    hessian : bool, optional
+        Evaluate the second derivative (default is False).
+
+    Returns
+    -------
+    tuple
+        The first derivative multiplied by ``J``, the new state variables and the second
+        derivative multiplied by ``J**2`` (None if ``hessian=False``).
+    """
+
+    if hasattr(material, "_evaluate_dilatational"):
+        J = np.sqrt(k.I3)
+        dUdJ, statevars_new, d2UdJdJ = material._evaluate_dilatational(
+            J, statevars, hessian=hessian
+        )
+        JdU = J * dUdJ
+        J2d2U = J**2 * d2UdJdJ if hessian else None
+
+    else:
+        # fallback for materials which only provide the derivatives w.r.t. C
+        I = eye(k.C)
+        dWodCo, statevars_new, d2WodCodCo = _material_derivatives(
+            material, k.I3 ** (1 / 3) * I, statevars, hessian=hessian
+        )
+        JdU = 2 / 3 * k.I3 ** (1 / 3) * trace(dWodCo)
+        J2d2U = None
+
+        if hessian:
+            C4b = 4 * k.I3 ** (2 / 3) * d2WodCodCo
+            J2d2U = ddot(ddot(I, C4b, mode=(2, 4)), I) / 9 - JdU / 3
+
+    # preserve the dtype, e.g. for material parameters in double-precision
+    JdU = JdU.astype(k.C.dtype, copy=False)
+
+    if hessian:
+        J2d2U = J2d2U.astype(k.C.dtype, copy=False)
+
+    return JdU, statevars_new, J2d2U
 
 
 @dataclass(frozen=True, slots=True, kw_only=True, eq=False)

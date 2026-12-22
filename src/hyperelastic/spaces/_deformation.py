@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from ._space import Space
+from ._space import Space, _material_derivatives
 
 
 class Deformation(Space):
@@ -98,7 +98,7 @@ class Deformation(Space):
 
     def _gradient(self, x):
         k = self.kinematics(x)
-        dWdC, statevars_new, _ = self._material_derivatives(k.C, x[-1])
+        dWdC, statevars_new, _ = _material_derivatives(self.material, k.C, x[-1])
 
         S = 2 * dWdC
 
@@ -106,8 +106,8 @@ class Deformation(Space):
 
     def _hessian(self, x):
         k = self.kinematics(x)
-        dWdC, statevars_new, d2WdCdC = self._material_derivatives(
-            k.C, x[-1], hessian=True
+        dWdC, statevars_new, d2WdCdC = _material_derivatives(
+            self.material, k.C, x[-1], hessian=True
         )
 
         S = 2 * dWdC

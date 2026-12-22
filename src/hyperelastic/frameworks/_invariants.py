@@ -258,6 +258,68 @@ class Invariants:
 
         return dWdC, statevars_new, d2WdCdC
 
+    def _evaluate_dilatational(self, J, statevars, hessian=False):
+        """Evaluate the first and, optionally, the second derivative of the strain
+        energy function w.r.t. the volume ratio for a dilatational deformation.
+
+        The invariants of ``C = J^(2/3) I`` are scalar functions of ``j = J^(2/3)``, i.e.
+        ``I1 = 3 j``, ``I2 = 3 j^2`` and ``I3 = j^3``.
+
+        Returns
+        -------
+        tuple
+            The first derivative, the new state variables and the second derivative (None
+            if ``hessian=False``).
+        """
+
+        j = np.cbrt(J) ** 2
+        invariants = 3 * j, 3 * j**2, j**3
+        dIdj = 3, 6 * j, 3 * j**2
+
+        g, statevars_new = _invariants_gradient(
+            self.material.gradient(*invariants, statevars), statevars
+        )
+        dWdI = g.dWdI1, g.dWdI2, g.dWdI3
+
+        dWdj = np.zeros_like(J)
+        for a in range(3):
+            if dWdI[a] is not None:
+                dWdj = dWdj + dWdI[a] * dIdj[a]
+
+        djdJ = 2 * j / (3 * J)
+        dWdJ = dWdj * djdJ
+
+        if not hessian:
+            return dWdJ, statevars_new, None
+
+        h = _invariants_hessian(
+            self.material.hessian(*invariants, statevars), gradient=g
+        )
+
+        d2Wdjdj = np.zeros_like(J)
+
+        # the second derivative of the first invariant is zero
+        if dWdI[1] is not None:
+            d2Wdjdj = d2Wdjdj + 6 * dWdI[1]
+
+        if dWdI[2] is not None:
+            d2Wdjdj = d2Wdjdj + 6 * j * dWdI[2]
+
+        for a, b, d2WdIdI in [
+            (0, 0, h.d2WdI1dI1),
+            (1, 1, h.d2WdI2dI2),
+            (2, 2, h.d2WdI3dI3),
+            (0, 1, h.d2WdI1dI2),
+            (1, 2, h.d2WdI2dI3),
+            (0, 2, h.d2WdI1dI3),
+        ]:
+            if d2WdIdI is not None:
+                factor = 1 if a == b else 2
+                d2Wdjdj = d2Wdjdj + factor * d2WdIdI * dIdj[a] * dIdj[b]
+
+        # d2jdJdJ = -djdJ / (3 J)
+        return dWdJ, statevars_new, d2Wdjdj * djdJ**2 - dWdJ / (3 * J)
+
     def gradient(self, C, statevars):
         """The gradient as the partial derivative of the strain energy function w.r.t.
         the right Cauchy-Green deformation tensor (one half of the second Piola

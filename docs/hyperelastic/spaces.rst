@@ -7,6 +7,32 @@ Spaces
    :align: center
 
 
+Combine spaces
+--------------
+
+A distortional and a dilatational space are combined by ``&`` to a :class:`decoupled space <.spaces.Decoupled>`. The kinematics and the transformation of the stress and elasticity tensors are only evaluated once, i.e. the dilatational part requires nearly no additional time.
+
+..  code-block:: python
+
+    import hyperelastic
+
+    ogden = hyperelastic.models.stretches.Ogden(mu=[1.0], alpha=[1.7])
+    tod = hyperelastic.models.invariants.ThirdOrderDeformation(C10=10.0, C20=1.0)
+
+    distortional = hyperelastic.StretchesFramework(ogden)
+    dilatational = hyperelastic.InvariantsFramework(tod)
+
+    umat = hyperelastic.DistortionalSpace(distortional) & hyperelastic.DilatationalSpace(dilatational)
+
+    # is identical to
+    umat = hyperelastic.DecoupledSpace(distortional=distortional, dilatational=dilatational)
+
+Any other combination, e.g. ``umat & felupe.Volumetric(bulk=5000)``, is a composite material of FElupe.
+
+..  note::
+    The methods of FElupe, e.g. ``plot()``, are only available for the combined space if at least one of the spaces is decorated by ``constitutive_material()`` of FElupe.
+
+
 Chunks of cells
 ---------------
 

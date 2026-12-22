@@ -139,35 +139,6 @@ class Space:
         "The right Cauchy-Green deformation tensor in reduced vector storage."
         return asvoigt(np.einsum("kI...,kJ...->IJ...", F, F))
 
-    def _material_derivatives(self, C, statevars, hessian=False):
-        """Evaluate the gradient (and the hessian) of the material w.r.t. the given
-        right Cauchy-Green deformation tensor, without evaluating the gradient twice.
-
-        Returns
-        -------
-        tuple
-            The gradient, the new state variables and the hessian (None if
-            ``hessian=False``).
-        """
-
-        if hasattr(self.material, "_evaluate"):
-            dWdC, statevars_new, d2WdCdC = self.material._evaluate(
-                C, statevars, hessian=hessian
-            )
-
-        else:
-            # fallback for materials which only provide the public methods
-            dWdC, statevars_new = self.material.gradient(C, statevars)
-            d2WdCdC = self.material.hessian(C, statevars) if hessian else None
-
-        # preserve the dtype, e.g. for material parameters in double-precision
-        dWdC = dWdC.astype(C.dtype, copy=False)
-
-        if hessian:
-            d2WdCdC = d2WdCdC.astype(C.dtype, copy=False)
-
-        return dWdC, statevars_new, d2WdCdC
-
     def piola(self, F, S, detF=None, C4=None, invC=None):
         r"""Convert the Total-Lagrange stress or elasticity tensor to the chosen
         configurations for the differential force and area vectors by applying a
@@ -261,11 +232,15 @@ class Space:
         return elasticity
 
     def __and__(self, other_material):
-        """Combine this space with another material to a composite material of FElupe,
-        e.g. a distortional space with a volumetric material.
+        """Combine this space with another material.
+
+        A distortional and a dilatational space are combined to a
+        :class:`decoupled space <.spaces.Decoupled>`, which evaluates the kinematics only
+        once. Any other combination, e.g. of a distortional space with a volumetric
+        material of FElupe, is a composite material of FElupe.
 
         ..  note::
-            This requires FElupe.
+            FElupe is only required for a composite material.
 
         Examples
         --------
@@ -277,9 +252,43 @@ class Space:
         >>> umat = umat & fem.Volumetric(bulk=5000)
         """
 
+        from ._decoupled import decouple
+
+        decoupled = decouple(self, other_material)
+        if decoupled is not None:
+            return decoupled
+
         from felupe import CompositeMaterial
 
         return CompositeMaterial(self, other_material)
+
+
+def _material_derivatives(material, C, statevars, hessian=False):
+    """Evaluate the gradient (and the hessian) of a material w.r.t. the given right
+    Cauchy-Green deformation tensor, without evaluating the gradient twice.
+
+    Returns
+    -------
+    tuple
+        The gradient, the new state variables and the hessian (None if
+        ``hessian=False``).
+    """
+
+    if hasattr(material, "_evaluate"):
+        dWdC, statevars_new, d2WdCdC = material._evaluate(C, statevars, hessian=hessian)
+
+    else:
+        # fallback for materials which only provide the public methods
+        dWdC, statevars_new = material.gradient(C, statevars)
+        d2WdCdC = material.hessian(C, statevars) if hessian else None
+
+    # preserve the dtype, e.g. for material parameters in double-precision
+    dWdC = dWdC.astype(C.dtype, copy=False)
+
+    if hessian:
+        d2WdCdC = d2WdCdC.astype(C.dtype, copy=False)
+
+    return dWdC, statevars_new, d2WdCdC
 
 
 def _parameters(material):

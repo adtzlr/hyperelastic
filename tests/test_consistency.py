@@ -35,6 +35,32 @@ class StrainInvariantsI123:
         return InvariantsHessian(d2WdI1dI1=0.1 + 0 * I1)
 
 
+class StrainInvariantsFull:
+    """W = a J1 + b J1^2 / 2 + c J2 + d J2^2 / 2 + e J3 + f J3^2 / 2
+    + g J1 J2 + h J2 J3 + i J1 J3 (strain-based invariants, with all first and
+    second partial derivatives, including the mixed ones)"""
+
+    a, b, c, d, e, f, g, h, i = 0.5, 0.1, 0.2, 0.05, 0.3, 0.07, 0.04, 0.03, 0.02
+
+    def gradient(self, I1, I2, I3, statevars):
+        return InvariantsGradient(
+            dWdI1=self.a + self.b * I1 + self.g * I2 + self.i * I3,
+            dWdI2=self.c + self.d * I2 + self.g * I1 + self.h * I3,
+            dWdI3=self.e + self.f * I3 + self.h * I2 + self.i * I1,
+        )
+
+    def hessian(self, I1, I2, I3, statevars):
+        one = 0 * I1 + 1
+        return InvariantsHessian(
+            d2WdI1dI1=self.b * one,
+            d2WdI2dI2=self.d * one,
+            d2WdI3dI3=self.f * one,
+            d2WdI1dI2=self.g * one,
+            d2WdI2dI3=self.h * one,
+            d2WdI1dI3=self.i * one,
+        )
+
+
 TOD = dict(C10=0.5, C01=0.1, C11=0.05, C20=-0.05, C30=0.02)
 
 frameworks = {
@@ -58,6 +84,10 @@ frameworks = {
     "generalized-strain-i123": lambda: hel.GeneralizedInvariantsFramework(
         StrainInvariantsI123(), fun=strain, exponent=1.4
     ),
+    "generalized-strain-full": lambda: hel.GeneralizedInvariantsFramework(
+        StrainInvariantsFull(), fun=strain, exponent=1.4
+    ),
+    "invariants-full": lambda: hel.InvariantsFramework(StrainInvariantsFull()),
 }
 
 spaces = {
@@ -162,3 +192,22 @@ def test_distortional_elasticity_unit_scale(scale):
             A_fd[:, :, k, l] = (Pp - Pm) / (2 * h)
 
     assert np.allclose(A, A_fd, rtol=1e-6, atol=1e-6 * scale)
+
+
+@pytest.mark.parametrize("framework", frameworks.keys())
+def test_framework_public_methods(framework):
+    "The public methods of the frameworks return the same as the shared evaluation."
+    material = frameworks[framework]()
+    F = deformation_gradient()
+    C = hel.DeformationSpace(material).kinematics([F, np.zeros(0)]).C
+    statevars = np.zeros(0)
+
+    dWdC, statevars_new = material.gradient(C, statevars)
+    d2WdCdC = material.hessian(C, statevars)
+    dWdC_ref, statevars_ref, d2WdCdC_ref = material._evaluate(
+        C, statevars, hessian=True
+    )
+
+    assert np.allclose(dWdC, dWdC_ref)
+    assert np.allclose(d2WdCdC, d2WdCdC_ref)
+    assert statevars_new is statevars_ref
